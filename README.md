@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Minecraft-1.21.x%20%7C%201.21.4%2B-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white" alt="Minecraft" />
   <img src="https://img.shields.io/badge/Platforms-Paper%20%7C%20Spigot%20%7C%20Purpur%20%7C%20Folia-orange?style=for-the-badge" alt="Platforms" />
   <img src="https://img.shields.io/badge/Java-21%2B-ea76cb?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/Release-v2026.1.12-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Release-v2026.1.13-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Modrinth-RoyItems-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Modrinth" />
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/servers/34832?style=for-the-badge&logo=chartdotjs&logoColor=white&color=007ec6" alt="bStats Servers" /></a>
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/players/34832?style=for-the-badge&logo=minecraft&logoColor=white&color=007ec6" alt="bStats Players" /></a>
@@ -34,17 +34,18 @@
 9. [Enchantment System & EcoEnchants Integration](#-enchantment-system--ecoenchants-integration)
 10. [Anvil Rename Protection System](#-anvil-rename-protection-system)
 11. [Modular Crafting Station Engine](#-modular-crafting-station-engine)
-12. [Packet-Based Training Dummy System & DPS Meter](#-packet-based-training-dummy-system--dps-meter)
-13. [Drag & Drop Gem Sockets](#-drag--drop-gem-sockets)
-14. [Tier Glowing Drop Outline System](#-tier-glowing-drop-outline-system)
-15. [Item Security & Protection Flags](#-item-security--protection-flags)
-16. [LiveUpdate Service & Data Preservation](#-liveupdate-service--data-preservation)
-17. [Ingame GUI Editor (`/ri editor`)](#-ingame-gui-editor-ri-editor)
-18. [Commands & Permissions](#-commands--permissions)
-19. [PlaceholderAPI Reference](#-placeholderapi-reference)
-20. [bStats Metrics & Live Telemetry](#-bstats-metrics--live-telemetry)
-21. [Compatible Plugins & Official Links](#-compatible-plugins--official-links)
-22. [Building from Source](#-building-from-source)
+12. [Real-Entity Training Dummy System & DPS Meter](#-real-entity-training-dummy-system--dps-meter)
+13. [Standalone Custom Skills Engine](#-standalone-custom-skills-engine)
+14. [Drag & Drop Gem Sockets](#-drag--drop-gem-sockets)
+15. [Tier Glowing Drop Outline System](#-tier-glowing-drop-outline-system)
+16. [Item Security & Protection Flags](#-item-security--protection-flags)
+17. [LiveUpdate Service & Data Preservation](#-liveupdate-service--data-preservation)
+18. [Ingame GUI Editor (`/ri editor`)](#-ingame-gui-editor-ri-editor)
+19. [Commands & Permissions](#-commands--permissions)
+20. [PlaceholderAPI Reference](#-placeholderapi-reference)
+21. [bStats Metrics & Live Telemetry](#-bstats-metrics--live-telemetry)
+22. [Compatible Plugins & Official Links](#-compatible-plugins--official-links)
+23. [Building from Source](#-building-from-source)
 
 ---
 
@@ -66,8 +67,9 @@
 * 🛡️ **3-Mode Defense Engine:** Choose between `MMORPG` (diminishing returns curve), `SIMPLE` (flat reduction), or `CUSTOM_LIMIT` (clamped min/max boundaries), with native **MythicMobs** Skill Mechanic damage mitigation.
 * 🔨 **Anvil Rename Protection:** Blocks unauthorized item renaming in anvils while safely allowing repairs and enchantments.
 * ✨ **EcoEnchants & Vanilla Dynamic Lore:** Real-time `#enchantments#` placeholder rendering Vanilla and EcoEnchants with customizable Roman/Number level formatting and hide-vanilla-tooltip option.
-* 🔨 **Modular Crafting Stations:** Create unlimited GUI workstations with TriumphGUI, custom commands, FancyNpcs/Citizens integration, multi-currency recipes, and dynamic ExtraStorage lore.
-* 🎯 **Packet-Based Training Dummies:** Client-side DPS & damage testing dummies with Text Display holograms, immune to entity purges and `/kill @e`, with zero tick performance cost.
+* 🔨 **Modular Crafting Stations:** Create unlimited GUI workstations (including nested subfolders under `crafting-station/`) with TriumphGUI, custom commands, FancyNpcs/Citizens integration, multi-currency recipes, and dynamic ExtraStorage lore.
+* 🎯 **Real-Entity Training Dummies:** Protected server-side `LivingEntity` + `TextDisplay` DPS & damage testing dummies with scoped spawn-bypass, multi-layer anti-removal protection, rate-limited self-healing, and zero PacketEvents/ProtocolLib dependency.
+* ⚡ **Standalone Custom Skills Engine:** Build item-bound RPG skills in `custom-skills/` (with nested subfolders and auto-maintained `_example-skill.yml` reference) without requiring MythicMobs.
 * 💎 **Drag-and-Drop Gem Socketing:** Socket gems intuitively directly inside player inventories.
 * 🌈 **Dropped Item Tier Glow:** Ground items glow with their tier's distinct Bukkit/Hex color.
 * 🖥️ **Full-Featured GUI Editor:** Modify 100% of item properties in-game with live preview, concurrent editing locks, and anti-italic typography.
@@ -239,7 +241,7 @@ anvil:
 
 ## 🔨 Modular Crafting Station Engine
 
-Create custom workstations (`crafting-station/<id>.yml`):
+Create custom workstations (`crafting-station/<id>.yml` or nested subfolders such as `crafting-station/weapons/blacksmith.yml`):
 
 * **TriumphGUI Integration:** Multi-page menus (9 to 54 slots) with customizable borders, background buttons, and sound effects.
 * **Multi-Currency Costs:** Recipes support Vault Economy, PlayerPoints, ExtraStorage, Vanilla materials, and RoyItems.
@@ -248,13 +250,38 @@ Create custom workstations (`crafting-station/<id>.yml`):
 
 ---
 
-## 🎯 Packet-Based Training Dummy System & DPS Meter
+## 🎯 Real-Entity Training Dummy System & DPS Meter
 
-Spawn client-side combat testing dummies with `/ri dummy spawn`:
+Spawn protected real-entity combat testing dummies with `/ri dummy spawn`:
 
-* **Zero Server Tick Overhead:** Dummies exist purely as client-side packets. They do not tick on the main thread and are immune to `/kill @e` or entity clearers.
-* **MMORPG Combat Duration DPS:** Measures exact elapsed time between the first strike and the last blow. When combat ends, the DPS score remains frozen during the reset countdown.
-* **True Cooldown Reconstruction:** Calculates weapon attack speed and swing cooldown intervals, allowing jump crits and full damage output.
+* **Native Server Entities (`LivingEntity` + `TextDisplay`):** Uses real server entities tagged via `PersistentDataContainer` (`royitems:dummy_id`, `royitems:dummy_hologram`) with Folia-safe region scheduling and zero dependency on PacketEvents or ProtocolLib.
+* **Multi-Layer Protection & Rate-Limited Self-Healing:** Scoped local spawn-bypass (never modifies server GameRules or WorldGuard regions for other mobs), full AI/movement/physics/interaction protection, chunk load/unload orphan cleanup, and automatic self-healing (up to 3 respawns per 10s, then 30s backoff) against `/kill` or entity clearers.
+* **MMORPG Combat Duration DPS & Cooldown Reconstruction:** Measures exact elapsed time between the first strike and the last blow, reconstructs weapon attack cooldowns for jump crits, and freezes the DPS readout during the reset countdown.
+
+---
+
+## ⚡ Standalone Custom Skills Engine
+
+Create item-bound RPG skills inside `plugins/RoyItems/custom-skills/` (supports unlimited nested subfolders) with **zero MythicMobs requirement**:
+
+* **Auto-Maintained Reference (`_example-skill.yml`):** Automatically verified and regenerated on startup and `/ri reload` with the full list of supported triggers, mechanics, conditions, targeters, placeholders, and examples.
+* **Rich Syntax & Mechanics:** Combine triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR{r=...}`, `@Origin`), and `#level#` math formulas.
+* **Dynamic Lore Integration:** Attach skills under `skills: { <skill_id>: <level> }` in item YAML and display them cleanly using `#skill-<id>#` and `skill-format` templates.
+
+```yaml
+# plugins/RoyItems/custom-skills/starter_skills.yml
+flame_slash:
+  display-name: "<gold>Flame Slash</gold>"
+  description:
+    - "<gray>Deals <red>#level# * 4</red> bonus fire damage.</gray>"
+  cooldown: 4.0
+  triggers:
+    - onAttack
+  effects:
+    - 'damage{amount="4 * #level#"} @Target'
+    - ignite{ticks=60} @Target
+    - particle{particle=FLAME;count=15} @Target
+```
 
 ---
 
@@ -350,7 +377,7 @@ Base command: `/royitems` or shortcut `/ri`.
 | `/ri drop <world> <x> <y> <z> <type> <id> [amt]` | `royitems.command.drop` | Drop custom items at coordinates |
 | `/ri station open <id> [player]` | `royitems.command.station.open` | Open a Crafting Station for yourself or another player |
 | `/ri station list` | `royitems.command.station.list` | List all available Crafting Stations |
-| `/ri dummy spawn` | `royitems.command.dummy` | Spawn a client-side packet training dummy with DPS meter |
+| `/ri dummy spawn` | `royitems.command.dummy` | Spawn a protected real-entity training dummy with DPS meter |
 | `/ri dummy despawn` | `royitems.command.dummy` | Remove nearby training dummies |
 | `/ri checkupdate` | `royitems.command.checkupdate` | Check for latest plugin updates on Modrinth |
 
@@ -398,8 +425,8 @@ RoyItems features verified soft hooks with 20 official plugins:
 * [ExcellentEconomy](https://modrinth.com/plugin/excellenteconomy) — Multi-currency economy integration.
 
 ### ⚡ Packets & Performance
-* [PacketEvents](https://packetevents.com/) — Damage heart particle suppression and packet training dummies.
-* [ProtocolLib](https://github.com/dmulloy2/ProtocolLib) — Alternative protocol layer for particle suppression and dummy packets.
+* [PacketEvents](https://packetevents.com/) — Damage heart particle suppression.
+* [ProtocolLib](https://github.com/dmulloy2/ProtocolLib) — Alternative protocol layer for damage heart particle suppression.
 
 ### ⚔️ RPG, Combat & Enchantments
 * [MythicMobs](https://modrinth.com/plugin/mythicmobs) — Cast Mythic skills from items and mitigate skill damage via Defense.
@@ -438,4 +465,4 @@ cd RoyItems
 mvn clean package
 ```
 
-The compiled JAR will be output to `target/RoyItems-2026.1.12.jar`.
+The compiled JAR will be output to `target/RoyItems-2026.1.13.jar`.

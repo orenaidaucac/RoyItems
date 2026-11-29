@@ -1457,12 +1457,13 @@ class RoyItemsUnitTest {
     @DisplayName("Dummy: TrainingDummy creation, metrics, and hologram height")
     void testTrainingDummyCreationAndHologramHeight() {
         org.bukkit.Location loc = new org.bukkit.Location(null, 100.5, 64.0, -200.5);
-        TrainingDummy dummy = new TrainingDummy("test_dummy", loc, "IRON_GOLEM", null, 1001, 1002);
+        TrainingDummy dummy = new TrainingDummy("test_dummy", loc, "IRON_GOLEM", org.bukkit.entity.EntityType.IRON_GOLEM);
 
         assertEquals("test_dummy", dummy.getId());
         assertEquals("IRON_GOLEM", dummy.getMobTypeName());
-        assertEquals(1001, dummy.getEntityId());
-        assertEquals(1002, dummy.getHologramEntityId());
+        assertEquals(org.bukkit.entity.EntityType.IRON_GOLEM, dummy.getEntityType());
+        assertNull(dummy.getLiveEntityUuid());
+        assertNull(dummy.getLiveHologramUuid());
         assertEquals(0, dummy.getHitCount());
         assertEquals(0.0, dummy.getTotalDamage(), 0.001);
         assertEquals(0.0, dummy.getDps(), 0.001);
@@ -1471,15 +1472,15 @@ class RoyItemsUnitTest {
         assertEquals(3.0, dummy.getHologramHeight(), 0.001);
 
         // Hologram height for zombie / default should be 2.2
-        TrainingDummy zombieDummy = new TrainingDummy("z1", loc, "ZOMBIE", null, 2001, 2002);
+        TrainingDummy zombieDummy = new TrainingDummy("z1", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
         assertEquals(2.2, zombieDummy.getHologramHeight(), 0.001);
 
         // Hologram height for enderman should be 3.1
-        TrainingDummy enderDummy = new TrainingDummy("e1", loc, "ENDERMAN", null, 3001, 3002);
+        TrainingDummy enderDummy = new TrainingDummy("e1", loc, "ENDERMAN", org.bukkit.entity.EntityType.ENDERMAN);
         assertEquals(3.1, enderDummy.getHologramHeight(), 0.001);
 
         // Hologram height for sheep/pig should be 1.4
-        TrainingDummy sheepDummy = new TrainingDummy("s1", loc, "SHEEP", null, 4001, 4002);
+        TrainingDummy sheepDummy = new TrainingDummy("s1", loc, "SHEEP", org.bukkit.entity.EntityType.SHEEP);
         assertEquals(1.4, sheepDummy.getHologramHeight(), 0.001);
 
         // Initial hologram component should render without errors
@@ -1491,7 +1492,7 @@ class RoyItemsUnitTest {
     @DisplayName("Dummy: Damage recording, critical strikes, and DPS calculation")
     void testTrainingDummyDamageAndDps() {
         org.bukkit.Location loc = new org.bukkit.Location(null, 0, 0, 0);
-        TrainingDummy dummy = new TrainingDummy("dps_test", loc, "ZOMBIE", null, 5001, 5002);
+        TrainingDummy dummy = new TrainingDummy("dps_test", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
 
         // 1st hit: 150 damage, non-crit
         dummy.recordHit(150.0, false);
@@ -1555,7 +1556,7 @@ class RoyItemsUnitTest {
     @DisplayName("Dummy: Custom Hologram Lines, Colors, Billboard, and Crit Indicator")
     void testTrainingDummyCustomHologramLinesAndColors() {
         org.bukkit.Location loc = new org.bukkit.Location(null, 0, 0, 0);
-        TrainingDummy dummy = new TrainingDummy("custom_test", loc, "ZOMBIE", null, 6001, 6002);
+        TrainingDummy dummy = new TrainingDummy("custom_test", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
 
         // Customize lines with MiniMessage, hex, and legacy colors
         dummy.setIdleLines(java.util.List.of(
@@ -1631,7 +1632,7 @@ class RoyItemsUnitTest {
 
         // Test dummy hit record
         org.bukkit.Location loc = new org.bukkit.Location(null, 0, 0, 0);
-        TrainingDummy dummy = new TrainingDummy("sword_test", loc, "ZOMBIE", null, 7001, 7002);
+        TrainingDummy dummy = new TrainingDummy("sword_test", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
         dummy.recordHit(baseDamage, false);
 
         assertEquals(6.0, dummy.getLastDamage(), 0.0001);
@@ -1701,7 +1702,7 @@ class RoyItemsUnitTest {
 
         // 7. TrainingDummy BoundingBox verification
         org.bukkit.Location loc = new org.bukkit.Location(null, 10.0, 64.0, 10.0);
-        TrainingDummy dummy = new TrainingDummy("box_test", loc, "ZOMBIE", null, 8001, 8002);
+        TrainingDummy dummy = new TrainingDummy("box_test", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
         org.bukkit.util.BoundingBox box = dummy.getBoundingBox();
         assertNotNull(box);
         assertEquals(9.3, box.getMinX(), 0.001);
@@ -1760,7 +1761,7 @@ class RoyItemsUnitTest {
     @Test
     @DisplayName("MMORPG DPS Standard Calculation & Session Expiration")
     void testMmorpgDpsCalculation() {
-        TrainingDummy dummy = new TrainingDummy("dps_test", new org.bukkit.Location(null, 0, 64, 0), "ZOMBIE", null, 9001, 9002);
+        TrainingDummy dummy = new TrainingDummy("dps_test", new org.bukkit.Location(null, 0, 64, 0), "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
 
         // First hit: 100 damage -> DPS should equal 100.0 exactly
         dummy.recordHit(100.0, false);
@@ -1787,7 +1788,7 @@ class RoyItemsUnitTest {
     @Test
     @DisplayName("DummyDamageEvent Cancellation and Damage Modification")
     void testDummyDamageEvent() {
-        TrainingDummy dummy = new TrainingDummy("event_test", new org.bukkit.Location(null, 0, 64, 0), "ZOMBIE", null, 9003, 9004);
+        TrainingDummy dummy = new TrainingDummy("event_test", new org.bukkit.Location(null, 0, 64, 0), "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
         com.github.orenaidaucac.royItems.dummy.event.DummyDamageEvent event =
                 new com.github.orenaidaucac.royItems.dummy.event.DummyDamageEvent(null, dummy, 50.0, false, false);
 
@@ -2183,7 +2184,7 @@ class RoyItemsUnitTest {
     void testVersionSynchronization() {
         com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion expansion =
                 new com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion(null, null, null);
-        assertEquals("2026.1.12", expansion.getVersion());
+        assertEquals("2026.1.13", expansion.getVersion());
     }
 
     @Test
@@ -6428,5 +6429,47 @@ class RoyItemsUnitTest {
 
         System.out.printf("[2-Player Benchmark] items=72 | changedMaxRebuiltPerTick=%d rebuildTicks=%d maxRebuildTickMs=%.3f | unchangedSkipMs=%.3f%n",
                 maxRebuiltInSingleTick, ticks, maxRebuildTickNs / 1_000_000.0, skipNs / 1_000_000.0);
+    }
+
+    @Test
+    @DisplayName("Dummy: Real-Entity UUIDs, Billboard Mapping, and Rate-Limited Self-Healing")
+    void testRealEntityDummySelfHealingAndBillboard() {
+        org.bukkit.Location loc = new org.bukkit.Location(null, 10.5, 64.0, 20.5);
+        TrainingDummy dummy = new TrainingDummy("heal_test", loc, "WARDEN", org.bukkit.entity.EntityType.WARDEN);
+
+        UUID mobUuid = UUID.randomUUID();
+        UUID holoUuid = UUID.randomUUID();
+        dummy.setLiveEntityUuid(mobUuid);
+        dummy.setLiveHologramUuid(holoUuid);
+        assertEquals(mobUuid, dummy.getLiveEntityUuid());
+        assertEquals(holoUuid, dummy.getLiveHologramUuid());
+
+        // Billboard mapping
+        assertEquals(org.bukkit.entity.Display.Billboard.CENTER, dummy.getBukkitBillboard());
+        dummy.setBillboardType("FIXED");
+        assertEquals(org.bukkit.entity.Display.Billboard.FIXED, dummy.getBukkitBillboard());
+        dummy.setBillboardType("vertical");
+        assertEquals(org.bukkit.entity.Display.Billboard.VERTICAL, dummy.getBukkitBillboard());
+        dummy.setBillboardType("HORIZONTAL");
+        assertEquals(org.bukkit.entity.Display.Billboard.HORIZONTAL, dummy.getBukkitBillboard());
+        dummy.setBillboardType("invalid");
+        assertEquals(org.bukkit.entity.Display.Billboard.CENTER, dummy.getBukkitBillboard());
+
+        // Rate-limited self-healing: max 3 heals per 10,000ms, then 30,000ms backoff
+        long t0 = 100_000L;
+        assertTrue(dummy.tryAcquireHealSlot(t0, 3, 10_000L, 30_000L));
+        assertTrue(dummy.tryAcquireHealSlot(t0 + 100, 3, 10_000L, 30_000L));
+        assertTrue(dummy.tryAcquireHealSlot(t0 + 200, 3, 10_000L, 30_000L));
+
+        // 4th attempt within 10s triggers backoff
+        assertFalse(dummy.tryAcquireHealSlot(t0 + 300, 3, 10_000L, 30_000L));
+        assertTrue(dummy.shouldWarnBackoff());
+        assertFalse(dummy.shouldWarnBackoff());
+
+        // Still blocked during 30s backoff
+        assertFalse(dummy.tryAcquireHealSlot(t0 + 15_000L, 3, 10_000L, 30_000L));
+
+        // Allowed again after 30s backoff expires
+        assertTrue(dummy.tryAcquireHealSlot(t0 + 31_000L, 3, 10_000L, 30_000L));
     }
 }

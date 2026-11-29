@@ -102,3 +102,4 @@ messages:
   extract-default-enchant-blocked: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &cKhông thể tháo gỡ phù phép mặc định của trang bị này!"
   extract-success-downgrade-book: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aĐã gỡ cấp ép thêm của &f#enchantment#&a, đưa về cấp mặc định <yellow>#level#</yellow> và nhận lại sách cấp <yellow>#book_level#</yellow>!"
   extract-success-downgrade-no-book: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &eĐã đưa &f#enchantment# &evề cấp mặc định <yellow>#level#</yellow>&e, nhưng sách đã bị tiêu hủy theo tỷ lệ (&c#chance#%&e)!"
+  custom-skills-example-write-failed: "[CustomSkills] Không thể ghi file tài liệu cố định '#path#': #reason#"

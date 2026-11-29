@@ -1,10 +1,9 @@
-# ⚔️ RoyItems — Advanced MMORPG Custom Items Engine
-
+![RoyItems | Custom Items Engine](https://i.imgur.com/PgfywNw.jpeg)
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-1.21.x%20%7C%201.21.4%2B-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white" alt="Minecraft" />
   <img src="https://img.shields.io/badge/Platforms-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Leaf%20%7C%20Spigot-f38ba8?style=for-the-badge" alt="Platforms" />
   <img src="https://img.shields.io/badge/Java-21%2B-ea76cb?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/Release-v2026.1.12-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/Release-v2026.1.13-blue?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/Modrinth-RoyItems-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Modrinth" />
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/servers/34832?style=for-the-badge&logo=chartdotjs&logoColor=white&color=007ec6" alt="bStats Servers" /></a>
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/players/34832?style=for-the-badge&logo=minecraft&logoColor=white&color=007ec6" alt="bStats Players" /></a>
@@ -60,13 +59,17 @@ Every custom item is assigned a functional type governing where it can be equipp
 * **Dynamic `#set#` Lore:** Armor set items dynamically switch between active and inactive set bonus descriptions in real time as pieces are equipped or unequipped.
 * **Gem Socketing:** Configurable socket counts (`sockets: 3`), allowed gem types, and interactive drag-and-drop or socketing table GUIs.
 
-### 5. 🎯 Packet-Based Training Dummies & DPS Meters
-* **Virtual Combat Testing:** Spawn packet-based combat training dummies (`/ri dummy spawn <id> [mob_type]`) to test real player damage, critical strikes, and weapon DPS.
-* **Floating Holographic Meters:** Real-time floating holograms display current strike damage, maximum damage, and DPS over 5-second intervals.
-* **Zero Entity Lag:** Dummies use virtual packet entities, requiring no persistent entity ticking or AI pathfinding calculations.
+### 5. 🎯 Real-Entity Training Dummies & DPS Meters
+* **Protected Combat Testing:** Spawn real-entity combat training dummies (`/ri dummy spawn <id> [mob_type]`) to test real player damage, critical strikes, and weapon DPS without requiring PacketEvents or ProtocolLib.
+* **Floating Holographic Meters:** Real-time `TextDisplay` holograms display current strike damage, maximum damage, and DPS over configurable reset intervals.
+* **Multi-Layer Anti-Removal & Self-Healing:** Inert server entities with scoped local spawn-bypass (never alters server GameRules or WorldGuard rules for other mobs), AI/physics/interaction protection, and rate-limited automatic self-healing (up to 3 respawns per 10s, then 30s backoff) against `/kill` or entity clearers.
 
 ### 6. 🛠️ Ingame Interactive GUI Editor
 * Open the comprehensive GUI editor with `/ri edit` to browse, inspect, create, and configure custom items directly in-game without touching raw YAML files.
+
+### 7. ⚡ Standalone Custom Skills Engine
+* **Zero MythicMobs Required:** Define custom RPG item skills in `plugins/RoyItems/custom-skills/` (supports unlimited nested subfolders) with an auto-maintained `_example-skill.yml` reference generated on startup and `/ri reload`.
+* **Triggers, Mechanics, Conditions & Targeters:** Combine item triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR`, `@Origin`), `#level#` math formulas, and `#skill-<id>#` dynamic lore placeholders.
 
 ---
 
@@ -75,25 +78,25 @@ Every custom item is assigned a functional type governing where it can be equipp
 Setting up RoyItems takes less than 60 seconds:
 
 1. **Verify Requirements:**
-   * Server Software: **Paper**, **Purpur**, **Folia**, **Leaf**, or **Spigot** (Minecraft **1.21+**).
-   * Java Runtime: **Java 21** or newer.
+    * Server Software: **Paper**, **Purpur**, **Folia**, **Leaf**, or **Spigot** (Minecraft **1.21+**).
+    * Java Runtime: **Java 21** or newer.
 2. **Download Release:**
-   * Download the latest `RoyItems-2026.1.12.jar` from Modrinth.
+    * Download the latest `RoyItems-2026.1.11.jar` from Modrinth.
 3. **Verify Dependencies:**
-   * RoyItems has **ZERO required dependencies**. You do not need to install any external libraries.
-   * If you wish to use economy features, skills, or custom models, ensure your optional soft dependencies (e.g. Vault, Nexo, ExtraStorage) are installed.
+    * RoyItems has **ZERO required dependencies**. You do not need to install any external libraries.
+    * If you wish to use economy features, skills, or custom models, ensure your optional soft dependencies (e.g. Vault, Nexo, ExtraStorage) are installed.
 4. **Place in Plugins Directory:**
-   * Place `RoyItems-2026.1.12.jar` into your server's `plugins/` folder.
+    * Place `RoyItems-2026.1.11.jar` into your server's `plugins/` folder.
 5. **Start Your Server:**
-   * Boot or restart your server. Check console for:
-     `[RoyItems] Initializing RoyItems v2026.1.12...`
-     `[RoyItems] Successfully loaded custom items and crafting stations.`
+    * Boot or restart your server. Check console for:
+      `[RoyItems] Initializing RoyItems v2026.1.11...`
+      `[RoyItems] Successfully loaded custom items and crafting stations.`
 6. **Customize Configurations:**
-   * RoyItems automatically generates clean, default configurations in `plugins/RoyItems/`.
-   * Edit settings via YAML or in-game using `/ri edit`. Apply changes instantly with `/ri reload`.
+    * RoyItems automatically generates clean, default configurations in `plugins/RoyItems/`.
+    * Edit settings via YAML or in-game using `/ri edit`. Apply changes instantly with `/ri reload`.
 7. **Troubleshooting Tips:**
-   * *UnsupportedClassVersionError:* Ensure your startup script uses Java 21+ (`java -version`).
-   * *Permission Denied:* Ensure your permission plugin (e.g. LuckPerms) assigns `royitems.admin` to server administrators.
+    * *UnsupportedClassVersionError:* Ensure your startup script uses Java 21+ (`java -version`).
+    * *Permission Denied:* Ensure your permission plugin (e.g. LuckPerms) assigns `royitems.admin` to server administrators.
 
 ---
 
@@ -115,7 +118,7 @@ RoyItems provides an intuitive command system under `/royitems` (shorthand alias
 | `/ri station list` | — | `royitems.command.station.list` | Open the interactive Crafting Station list overview GUI. |
 | `/ri station create` | `<id>` | `royitems.command.station.create` | Generate a new crafting station template file in `crafting-station/`. |
 | `/ri station delete` | `<id>` | `royitems.command.station.delete` | Permanently delete a crafting station and remove its YAML file. |
-| `/ri dummy spawn` | `<id> [mob_type]` | `royitems.command.dummy` | Spawn a virtual packet-based DPS training dummy at your location. |
+| `/ri dummy spawn` | `<id> [mob_type]` | `royitems.command.dummy` | Spawn a protected real-entity DPS training dummy at your location. |
 | `/ri dummy despawn` | `<id\|all>` | `royitems.command.dummy` | Despawn a specific training dummy or all active dummies. |
 
 ---
@@ -279,8 +282,10 @@ plugins/RoyItems/
 │   ├── TALISMAN.yml            # Passive inventory charms
 │   ├── VOUCHER.yml             # Economy, reward, and command scrolls
 │   └── WING.yml                # Elytras and gliders
-├── crafting-station/           # Custom Crafting Station files with recipe chains & NPC links
+├── crafting-station/           # Custom Crafting Station files (recursive subfolders supported)
 │   └── blacksmith.yml          # Sample multi-page Blacksmith station
+├── custom-skills/              # Standalone Custom Skills (recursive subfolders supported)
+│   └── _example-skill.yml      # Auto-maintained official syntax & mechanic reference
 ├── lore-format/                # Universal and per-type lore formatting templates
 │   ├── default.yml             # Universal fallback lore template
 │   ├── weapon.yml              # Weapon-specific lore layout
@@ -652,8 +657,8 @@ RoyItems runs completely **standalone with ZERO required dependencies**. When an
 * **ExcellentEconomy:** [SpigotMC Official](https://www.spigotmc.org/resources/excellenteconomy.84121/?utm_source=chatgpt.com) — Multi-currency economy support, custom currency vouchers, and symbols.
 
 ### 2. ⚡ Packets & Core Optimization
-* **PacketEvents:** [Modrinth Official](https://modrinth.com/plugin/packetevents?utm_source=chatgpt.com) — High-speed packet interceptor and client-side equipment synchronization.
-* **ProtocolLib:** [GitHub Official Releases](https://github.com/dmulloy2/ProtocolLib/releases?utm_source=chatgpt.com) — Asynchronous packet listening, training dummy packets, and custom inventory titles.
+* **PacketEvents:** [Modrinth Official](https://modrinth.com/plugin/packetevents?utm_source=chatgpt.com) — High-speed packet interceptor for Damage Heart Particle suppression.
+* **ProtocolLib:** [GitHub Official Releases](https://github.com/dmulloy2/ProtocolLib/releases?utm_source=chatgpt.com) — Alternative protocol layer for Damage Heart Particle suppression.
 * **PlaceholderAPI:** [Official Downloads](https://placeholderapi.com/downloads/?utm_source=chatgpt.com) — Universal placeholder parsing in lore, voucher commands, and `%royitems_<stat>%`.
 
 ### 3. ⚔️ RPG, Skills & Combat Engines
@@ -698,8 +703,7 @@ No sensitive player or server data is ever collected or transmitted. Telemetry t
 
 <p align="center">
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832">
-    <img src="https://img.shields.io/bstats/servers/34832?style=for-the-badge&logo=chartdotjs&logoColor=white&color=007ec6" alt="bStats Servers" />
-    <img src="https://img.shields.io/bstats/players/34832?style=for-the-badge&logo=minecraft&logoColor=white&color=007ec6" alt="bStats Players" />
+    <img src="https://bstats.org/signatures/bukkit/RoyItems.svg" alt="RoyItems bStats Signature" />
   </a>
 </p>
 

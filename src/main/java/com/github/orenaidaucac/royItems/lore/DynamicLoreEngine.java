@@ -365,6 +365,12 @@ public class DynamicLoreEngine {
                 if (def.getLore() != null) {
                     processed.addAll(def.getLore());
                 }
+            } else if (isSkillPlaceholder(trimmed)) {
+                String skillId = extractSkillPlaceholderId(trimmed);
+                Integer skillLevel = def.getSkills().get(skillId.toLowerCase(Locale.ROOT));
+                if (skillLevel != null && skillLevel > 0) {
+                    processed.addAll(formatSkillBlock(skillId, skillLevel, format, df));
+                }
             } else if (((trimmed.startsWith("#") && trimmed.endsWith("#")) || (trimmed.startsWith("%") && trimmed.endsWith("%")))
                     && isStatPlaceholder(trimmed, format)) {
                 // Standalone stat placeholder: e.g. "#attack-damage#" or "%attack-damage%"
@@ -542,6 +548,70 @@ public class DynamicLoreEngine {
         }
 
         return s;
+    }
+
+    private static boolean isSkillPlaceholder(String trimmed) {
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        return (lower.startsWith("#skill-") && lower.endsWith("#") && lower.length() > 8)
+                || (lower.startsWith("%skill-") && lower.endsWith("%") && lower.length() > 8);
+    }
+
+    private static String extractSkillPlaceholderId(String trimmed) {
+        return trimmed.substring(7, trimmed.length() - 1).trim();
+    }
+
+    private List<String> formatSkillBlock(String skillId, int level, LoreFormat format, DecimalFormat df) {
+        List<String> template = format != null ? format.getSkillFormatLines(skillId)
+                : List.of("&6✦ &e#name# &7(Lv.#level#)");
+        var sm = (plugin instanceof com.github.orenaidaucac.royItems.RoyItems roy) ? roy.getSkillManager() : null;
+        var skillDef = sm != null ? sm.getSkill(skillId) : null;
+
+        String displayName = skillDef != null ? skillDef.displayName() : skillId;
+        String desc = (skillDef != null && !skillDef.description().isEmpty())
+                ? String.join(" ", skillDef.description()) : "";
+        String chanceStr = skillDef != null ? df.format(skillDef.evaluateChance(level)) : "100";
+        String cdStr = skillDef != null ? df.format(skillDef.evaluateCooldownSeconds(level)) : "0";
+
+        List<String> out = new ArrayList<>(template.size());
+        for (String line : template) {
+            String rendered = line
+                    .replace("#level#", Integer.toString(level))
+                    .replace("%level%", Integer.toString(level))
+                    .replace("#name#", displayName)
+                    .replace("%name%", displayName)
+                    .replace("#description#", desc)
+                    .replace("%description%", desc)
+                    .replace("#chance#", chanceStr)
+                    .replace("%chance%", chanceStr)
+                    .replace("#cooldown#", cdStr)
+                    .replace("%cooldown%", cdStr);
+            rendered = evaluateCalcPlaceholders(rendered, level, df);
+            out.add(rendered);
+        }
+        return out;
+    }
+
+    private static String evaluateCalcPlaceholders(String line, int level, DecimalFormat df) {
+        int start = line.indexOf("#calc:");
+        if (start < 0) return line;
+        StringBuilder sb = new StringBuilder(line.length());
+        int cursor = 0;
+        while (start >= 0) {
+            int end = line.indexOf('#', start + 6);
+            if (end < 0) break;
+            sb.append(line, cursor, start);
+            String expr = line.substring(start + 6, end).trim();
+            try {
+                double val = com.github.orenaidaucac.royItems.skill.math.CompiledExpression.compile(expr).evaluate(level);
+                sb.append(df.format(val));
+            } catch (Exception e) {
+                sb.append("0");
+            }
+            cursor = end + 1;
+            start = line.indexOf("#calc:", cursor);
+        }
+        sb.append(line, cursor, line.length());
+        return sb.toString();
     }
 
     public String resolveTierDisplayName(ItemDefinition def) {

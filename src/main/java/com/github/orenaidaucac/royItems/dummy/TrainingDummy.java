@@ -1,22 +1,20 @@
 package com.github.orenaidaucac.royItems.dummy;
 
 import com.github.orenaidaucac.royItems.core.text.TextUtility;
-import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.EntityType;
 import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Represents a packet-based Training Dummy entity with tracked DPS, Total Damage,
- * configurable Text Display hologram lines, colors, and client tracking sets.
+ * Represents a real-entity Training Dummy with tracked DPS, Total Damage,
+ * configurable TextDisplay hologram lines, anti-removal protection, and rate-limited self-healing.
  */
 public class TrainingDummy {
 
@@ -24,10 +22,14 @@ public class TrainingDummy {
     private final Location location;
     private final String mobTypeName;
     private final EntityType entityType;
-    private final int entityId;
-    private final UUID uuid;
-    private final int hologramEntityId;
-    private final UUID hologramUuid;
+    private volatile UUID liveEntityUuid;
+    private volatile UUID liveHologramUuid;
+
+    // Rate-limited self-healing state (max 3 heals per 10s, then 30s backoff)
+    private int healCountInWindow = 0;
+    private long healWindowStartMs = 0L;
+    private long healBackoffUntilMs = 0L;
+    private boolean backoffWarned = false;
 
     // Settings
     private boolean lookAtPlayer = true;
@@ -55,19 +57,11 @@ public class TrainingDummy {
     private double dps = 0.0;
     private boolean wasActiveBefore = false;
 
-    // Players currently within view distance who have received spawn packets
-    private final Set<UUID> trackingPlayers = ConcurrentHashMap.newKeySet();
-
-    public TrainingDummy(String id, Location location, String mobTypeName, EntityType entityType,
-                         int entityId, int hologramEntityId) {
+    public TrainingDummy(String id, Location location, String mobTypeName, EntityType entityType) {
         this.id = id;
         this.location = location;
         this.mobTypeName = mobTypeName != null ? mobTypeName.toUpperCase() : "ZOMBIE";
-        this.entityType = entityType;
-        this.entityId = entityId;
-        this.uuid = UUID.randomUUID();
-        this.hologramEntityId = hologramEntityId;
-        this.hologramUuid = UUID.randomUUID();
+        this.entityType = entityType != null ? entityType : EntityType.ZOMBIE;
         applyDefaults();
     }
 
@@ -112,20 +106,55 @@ public class TrainingDummy {
         return entityType;
     }
 
-    public int getEntityId() {
-        return entityId;
+    public UUID getLiveEntityUuid() {
+        return liveEntityUuid;
     }
 
-    public UUID getUuid() {
-        return uuid;
+    public void setLiveEntityUuid(UUID liveEntityUuid) {
+        this.liveEntityUuid = liveEntityUuid;
     }
 
-    public int getHologramEntityId() {
-        return hologramEntityId;
+    public UUID getLiveHologramUuid() {
+        return liveHologramUuid;
     }
 
-    public UUID getHologramUuid() {
-        return hologramUuid;
+    public void setLiveHologramUuid(UUID liveHologramUuid) {
+        this.liveHologramUuid = liveHologramUuid;
+    }
+
+    public Display.Billboard getBukkitBillboard() {
+        if (billboardType == null) return Display.Billboard.CENTER;
+        return switch (billboardType.trim().toUpperCase()) {
+            case "FIXED" -> Display.Billboard.FIXED;
+            case "VERTICAL" -> Display.Billboard.VERTICAL;
+            case "HORIZONTAL" -> Display.Billboard.HORIZONTAL;
+            default -> Display.Billboard.CENTER;
+        };
+    }
+
+    public synchronized boolean tryAcquireHealSlot(long nowMs, int maxPerWindow, long windowMs, long backoffMs) {
+        if (nowMs < healBackoffUntilMs) {
+            return false;
+        }
+        if (nowMs - healWindowStartMs > windowMs) {
+            healWindowStartMs = nowMs;
+            healCountInWindow = 0;
+            backoffWarned = false;
+        }
+        if (healCountInWindow >= maxPerWindow) {
+            healBackoffUntilMs = nowMs + backoffMs;
+            return false;
+        }
+        healCountInWindow++;
+        return true;
+    }
+
+    public synchronized boolean shouldWarnBackoff() {
+        if (!backoffWarned) {
+            backoffWarned = true;
+            return true;
+        }
+        return false;
     }
 
     public boolean isLookAtPlayer() {
@@ -261,10 +290,6 @@ public class TrainingDummy {
 
     public long getLastHitTime() {
         return lastHitTime;
-    }
-
-    public Set<UUID> getTrackingPlayers() {
-        return trackingPlayers;
     }
 
     public boolean isSessionActive() {

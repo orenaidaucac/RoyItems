@@ -238,6 +238,32 @@ public class ItemConfigManager {
         def.setEquipmentModel(sec.getString("equipment-model", sec.getString("equippable-model", null)));
         def.setEquipmentSlot(sec.getString("equipment-slot", sec.getString("equippable-slot", null)));
 
+        // Custom Skills (<skill_id>: <level>)
+        if (sec.isConfigurationSection("skills")) {
+            ConfigurationSection skillSec = sec.getConfigurationSection("skills");
+            Map<String, Integer> skillMap = new LinkedHashMap<>();
+            var sm = (plugin instanceof com.github.orenaidaucac.royItems.RoyItems roy) ? roy.getSkillManager() : null;
+            for (String sKey : skillSec.getKeys(false)) {
+                int lvl = skillSec.getInt(sKey, -1);
+                if (lvl <= 0 || !skillSec.isInt(sKey)) {
+                    if (plugin != null) {
+                        plugin.getLogger().warning("[CustomSkills] Item '" + type.name() + ":" + id
+                                + "' has invalid level for skill '" + sKey + "' (must be a positive integer). Skipping.");
+                    }
+                    continue;
+                }
+                if (sm != null && sm.getSkill(sKey) == null) {
+                    if (plugin != null) {
+                        plugin.getLogger().warning("[CustomSkills] Item '" + type.name() + ":" + id
+                                + "' references unknown skill '" + sKey + "'. Skipping.");
+                    }
+                    continue;
+                }
+                skillMap.put(sKey.trim().toLowerCase(Locale.ROOT), lvl);
+            }
+            def.setSkills(skillMap);
+        }
+
         // Gem Stone specific
         if (type == ItemType.GEM_STONE) {
             def.setGemId(sec.getString("gem-id", id));

@@ -102,3 +102,4 @@ messages:
   extract-default-enchant-blocked: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &cYou cannot extract default configured enchantments from this item!"
   extract-success-downgrade-book: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aSuccessfully extracted extra levels from &f#enchantment#&a, reset to default level <yellow>#level#</yellow>! Received enchanted book <yellow>#book_level#</yellow>."
   extract-success-downgrade-no-book: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &eReset &f#enchantment# &eto default level <yellow>#level#</yellow>&e, but the book was lost due to chance (&c#chance#%&e)!"
+  custom-skills-example-write-failed: "[CustomSkills] Failed to write fixed documentation file '#path#': #reason#"

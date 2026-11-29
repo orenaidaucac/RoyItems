@@ -76,6 +76,7 @@ public final class RoyItems extends JavaPlugin {
     private com.github.orenaidaucac.royItems.station.CraftingStationManager craftingStationManager;
     private com.github.orenaidaucac.royItems.dummy.DummyManager dummyManager;
     private com.github.orenaidaucac.royItems.extraction.ExtractionManager extractionManager;
+    private com.github.orenaidaucac.royItems.skill.SkillManager skillManager;
     private final java.util.concurrent.atomic.AtomicLong activeReloadGeneration = new java.util.concurrent.atomic.AtomicLong(0L);
 
     public static RoyItems getInstance() {
@@ -87,6 +88,7 @@ public final class RoyItems extends JavaPlugin {
     public DynamicLoreEngine getDynamicLoreEngine() { return dynamicLoreEngine; }
     public com.github.orenaidaucac.royItems.dummy.DummyManager getDummyManager() { return dummyManager; }
     public com.github.orenaidaucac.royItems.extraction.ExtractionManager getExtractionManager() { return extractionManager; }
+    public com.github.orenaidaucac.royItems.skill.SkillManager getSkillManager() { return skillManager; }
     public ItemRegistry getItemRegistry() { return itemRegistry; }
     public ItemBuilder getItemBuilder() { return itemBuilder; }
     public ItemConfigManager getItemConfigManager() { return itemConfigManager; }
@@ -152,6 +154,10 @@ public final class RoyItems extends JavaPlugin {
 
         this.dynamicLoreEngine.setItemTierManager(this.itemTierManager);
         this.dynamicLoreEngine.setItemSetManager(this.itemSetManager);
+
+        // 4.5. Custom Skills Engine (initialized before items so item skill references validate at load)
+        this.skillManager = new com.github.orenaidaucac.royItems.skill.SkillManager(this);
+        this.skillManager.initialize();
 
         // 5. Item Factory & Config Manager
         this.itemBuilder = new ItemBuilder(itemPDCManager, dynamicLoreEngine);
@@ -251,6 +257,9 @@ public final class RoyItems extends JavaPlugin {
         // 1.5. Cancel active LiveUpdate batches & clear cached templates before teardown
         if (liveUpdateService != null) {
             liveUpdateService.cancelActiveUpdates();
+        }
+        if (skillManager != null) {
+            skillManager.shutdown();
         }
 
         // 2. Cleanup Tier Drop Glow Teams
@@ -367,7 +376,8 @@ public final class RoyItems extends JavaPlugin {
             java.util.Map<String, com.github.orenaidaucac.royItems.tier_set.ItemTier> tiers,
             java.util.Map<String, com.github.orenaidaucac.royItems.tier_set.ItemSet> sets,
             java.util.List<ItemDefinition> definitions,
-            java.util.Map<String, com.github.orenaidaucac.royItems.station.CraftingStation> stations
+            java.util.Map<String, com.github.orenaidaucac.royItems.station.CraftingStation> stations,
+            java.util.Map<String, com.github.orenaidaucac.royItems.skill.model.SkillDefinition> skills
     ) {}
 
     /**
@@ -437,8 +447,11 @@ public final class RoyItems extends JavaPlugin {
         java.util.Map<String, com.github.orenaidaucac.royItems.station.CraftingStation> stations = craftingStationManager != null
                 ? craftingStationManager.prepareStations()
                 : java.util.Collections.emptyMap();
+        java.util.Map<String, com.github.orenaidaucac.royItems.skill.model.SkillDefinition> skills = skillManager != null
+                ? skillManager.prepareSkills()
+                : java.util.Collections.emptyMap();
 
-        return new PreparedReloadData(msgs, fmts, tiers, sets, defs, stations);
+        return new PreparedReloadData(msgs, fmts, tiers, sets, defs, stations, skills);
     }
 
     private void applyPreparedReloadData(PreparedReloadData prepared, org.bukkit.command.CommandSender sender, long reloadGen) {
@@ -508,6 +521,9 @@ public final class RoyItems extends JavaPlugin {
         if (itemConfigManager != null) {
             itemConfigManager.applyPreparedDefinitions(prepared.definitions());
         }
+        if (skillManager != null) {
+            skillManager.applyPreparedSkills(prepared.skills());
+        }
         if (tierDropGlowListener != null) {
             tierDropGlowListener.applyToAllGroundItems();
         }
@@ -573,6 +589,9 @@ public final class RoyItems extends JavaPlugin {
         pm.registerEvents(new CombatListener(statManager, defenseManager, integrationManager.getMythicMobsHook()), this);
         pm.registerEvents(new com.github.orenaidaucac.royItems.lore.EnchantmentListener(this, itemPDCManager, dynamicLoreEngine, platformScheduler), this);
         pm.registerEvents(new PlayerEquipmentListener(statManager, platformScheduler, liveUpdateService, requirementChecker, itemPDCManager, itemRegistry), this);
+        if (skillManager != null) {
+            pm.registerEvents(new com.github.orenaidaucac.royItems.skill.ItemSkillListener(this, skillManager), this);
+        }
         pm.registerEvents(new GemSocketListener(gemSocketManager, itemPDCManager, statManager), this);
         pm.registerEvents(new com.github.orenaidaucac.royItems.extraction.EnchantExtractionListener(extractionManager, itemPDCManager, itemRegistry), this);
         pm.registerEvents(voucherManager, this);
@@ -592,6 +611,7 @@ public final class RoyItems extends JavaPlugin {
             pm.registerEvents(tierDropGlowListener, this);
         }
         if (dummyManager != null) {
+            pm.registerEvents(new com.github.orenaidaucac.royItems.dummy.DummyProtectionListener(this, dummyManager), this);
             pm.registerEvents(new com.github.orenaidaucac.royItems.dummy.DummyAttackListener(dummyManager), this);
         }
     }

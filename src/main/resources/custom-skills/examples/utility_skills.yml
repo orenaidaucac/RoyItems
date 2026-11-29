@@ -1,0 +1,24 @@
+# ==============================================================================
+# ROYITEMS CUSTOM SKILLS — EXAMPLE UTILITY SKILLS (Standalone, Not Attached)
+# ==============================================================================
+# Place custom-skills YAML files in any subdirectory inside custom-skills/.
+# Attach any skill to an item in item/<TYPE>.yml using:
+#   skills:
+#     wind_dash: 1
+# ==============================================================================
+
+wind_dash:
+  display-name: "Wind Dash"
+  description:
+    - "Propels you forward with a burst of speed."
+  chances: 100
+  cooldown: "max(3, 10 - #level#)"
+  triggers:
+    - onRightClick
+  conditions:
+    - onground true
+  effects:
+    - propel{velocity="1.1 + (#level# * 0.1)"} @Self
+    - potion{type=SPEED;duration="60 + #level# * 20";level=1} @Self
+    - particle{particle=CLOUD;amount=12;spread=0.3} @SelfLocation
+    - sound{sound=ENTITY_ENDER_DRAGON_FLAP;volume=0.7;pitch=1.4} @SelfLocation

@@ -108,13 +108,17 @@ public class CraftingStationManager implements Listener {
         saveResourceIfNotExists("gui/crafting-station-list.yml");
         saveResourceIfNotExists("gui/crafting-station-detail.yml");
 
-        // Save default sample station if folder empty
+        // Save default sample station only if no .yml files exist anywhere recursively
         File stationFolder = new File(plugin.getDataFolder(), "crafting-station");
         if (!stationFolder.exists()) {
             stationFolder.mkdirs();
         }
-        File[] files = stationFolder.listFiles((dir, name) -> name.endsWith(".yml"));
-        if (files == null || files.length == 0) {
+        int maxDepth = getMaxScanDepth();
+        var initialScan = com.github.orenaidaucac.royItems.core.config.RecursiveYamlScanner.scan(
+                stationFolder.toPath(), maxDepth, getLogger());
+        boolean hasBlacksmithAnywhere = initialScan.files().stream()
+                .anyMatch(f -> f.baseName().equalsIgnoreCase("blacksmith"));
+        if (initialScan.files().isEmpty() && !hasBlacksmithAnywhere) {
             saveResourceIfNotExists("crafting-station/blacksmith.yml");
         }
 
@@ -207,27 +211,45 @@ public class CraftingStationManager implements Listener {
         applyPreparedStations(prepareStations());
     }
 
+    private int getMaxScanDepth() {
+        if (plugin == null || plugin.getConfig() == null) {
+            return com.github.orenaidaucac.royItems.core.config.RecursiveYamlScanner.DEFAULT_MAX_DEPTH;
+        }
+        return plugin.getConfig().getInt("crafting-station.max-scan-depth",
+                com.github.orenaidaucac.royItems.core.config.RecursiveYamlScanner.DEFAULT_MAX_DEPTH);
+    }
+
     /**
-     * Reads and parses all crafting-station/*.yml files into a detached map (safe on async thread).
+     * Reads and parses all crafting-station/**&#47;*.yml files recursively into a detached map (safe on async thread).
      */
     public Map<String, CraftingStation> prepareStations() {
         Map<String, CraftingStation> loaded = new LinkedHashMap<>();
+        Map<String, String> loadedPaths = new HashMap<>();
         File stationFolder = new File(plugin.getDataFolder(), "crafting-station");
         if (!stationFolder.exists()) {
             stationFolder.mkdirs();
         }
 
-        File[] files = stationFolder.listFiles((dir, name) -> name.endsWith(".yml"));
-        if (files != null) {
-            for (File file : files) {
-                String id = file.getName().substring(0, file.getName().length() - 4);
-                try {
-                    FileConfiguration cfg = YamlConfiguration.loadConfiguration(file);
-                    CraftingStation station = CraftingStation.fromConfig(id, cfg);
-                    loaded.put(id.toLowerCase(), station);
-                } catch (Exception e) {
-                    getLogger().log(Level.SEVERE, "Failed to load crafting station " + file.getName() + ": " + e.getMessage(), e);
-                }
+        var scanResult = com.github.orenaidaucac.royItems.core.config.RecursiveYamlScanner.scan(
+                stationFolder.toPath(), getMaxScanDepth(), getLogger());
+
+        for (var scanned : scanResult.files()) {
+            String id = scanned.baseName();
+            String cleanId = id.toLowerCase(Locale.ROOT);
+            if (loaded.containsKey(cleanId)) {
+                getLogger().warning("Duplicate crafting station ID '" + cleanId + "' found at '"
+                        + loadedPaths.get(cleanId) + "' and '" + scanned.relativePath()
+                        + "'. Keeping '" + loadedPaths.get(cleanId) + "' and skipping '" + scanned.relativePath() + "'.");
+                continue;
+            }
+            try {
+                FileConfiguration cfg = YamlConfiguration.loadConfiguration(scanned.path().toFile());
+                CraftingStation station = CraftingStation.fromConfig(id, cfg);
+                station.setSourceFile(scanned.path());
+                loaded.put(cleanId, station);
+                loadedPaths.put(cleanId, scanned.relativePath());
+            } catch (Exception e) {
+                getLogger().log(Level.SEVERE, "Failed to load crafting station '" + scanned.relativePath() + "': " + e.getMessage(), e);
             }
         }
         return loaded;
@@ -272,6 +294,7 @@ public class CraftingStationManager implements Listener {
     public boolean createStation(String id) {
         if (id == null || id.isBlank()) return false;
         String cleanId = id.trim().toLowerCase();
+        if (stations.containsKey(cleanId)) return false;
         File file = new File(plugin.getDataFolder(), "crafting-station/" + cleanId + ".yml");
         if (file.exists()) return false;
 
@@ -302,6 +325,7 @@ public class CraftingStationManager implements Listener {
             cfg.save(file);
 
             CraftingStation station = CraftingStation.fromConfig(cleanId, cfg);
+            station.setSourceFile(file.toPath());
             stations.put(cleanId, station);
             registerCommandsForStation(station);
             syncCommandsSafely();
@@ -322,7 +346,9 @@ public class CraftingStationManager implements Listener {
             }
         }
 
-        File file = new File(plugin.getDataFolder(), "crafting-station/" + cleanId + ".yml");
+        File file = (station != null && station.getSourceFile() != null)
+                ? station.getSourceFile().toFile()
+                : new File(plugin.getDataFolder(), "crafting-station/" + cleanId + ".yml");
         if (file.exists()) {
             boolean deleted = file.delete();
             syncCommandsSafely();

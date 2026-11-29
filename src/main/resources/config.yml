@@ -473,5 +473,38 @@ currencies:
     symbol: "♦"
     format: "#,##0"
 
+# ==============================================================================
+# CRAFTING STATION SCANNER
+# ==============================================================================
+crafting-station:
+  # Maximum subdirectory depth scanned recursively inside crafting-station/
+  max-scan-depth: 10
+
+# ==============================================================================
+# CUSTOM SKILLS ENGINE
+# Standalone MythicMobs-inspired skill engine (no MythicMobs required).
+# ==============================================================================
+custom-skills:
+  enabled: true
+  max-scan-depth: 10
+  limits:
+    max-recursion-depth: 4
+    max-targets-per-targeter: 16
+    max-repeat: 20
+    min-repeat-interval-ticks: 2
+    max-active-tasks-per-player: 10
+    max-projectile-steps: 60
+  particles:
+    max-per-effect: 60
+    view-distance: 32.0
+    # Quality preset: HIGH, MEDIUM, or LOW
+    quality: HIGH
+  dangerous-mechanics:
+    # Tier 3 mechanics are disabled by default for server safety
+    command: false
+    world-modification: false
+
+
+
 
 

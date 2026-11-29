@@ -96,6 +96,12 @@ public class CombatListener implements Listener {
 
         // 2. Process Victim Modifiers (Custom Defense & Mitigation)
         if (victimEntity instanceof Player victim) {
+            // Check if this damage hit was already mitigated by a RoyItems Custom Skill
+            var activeSkillHit = com.github.orenaidaucac.royItems.skill.runtime.SkillDamageHelper.consumeActiveSkillHit(victim.getUniqueId());
+            if (activeSkillHit != null && activeSkillHit.ignoreDefense()) {
+                return;
+            }
+
             // Check if this damage hit was already mitigated in MythicDamageEvent
             // to prevent double mitigation, and apply the exact calculated mitigated value
             if (mythicMobsHook != null && mythicMobsHook.isRecentlyMitigated(victim.getUniqueId())) {

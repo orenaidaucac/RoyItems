@@ -180,6 +180,21 @@ public class LoreFormat {
     public String getDurabilityFormat() { return durabilityFormat; }
     public void setDurabilityFormat(String durabilityFormat) { this.durabilityFormat = durabilityFormat; }
 
+    // Custom Skill format (default + per-skill overrides)
+    private List<String> skillDefaultFormat = List.of("&6✦ &e#name# &7(Lv.#level#)", "&7  &8Chance: &f#chance#% &8| &8CD: &f#cooldown#s");
+    private final Map<String, List<String>> customSkillFormats = new LinkedHashMap<>();
+
+    public List<String> getSkillDefaultFormat() { return skillDefaultFormat; }
+    public void setSkillDefaultFormat(List<String> lines) { this.skillDefaultFormat = lines != null ? new ArrayList<>(lines) : new ArrayList<>(); }
+    public Map<String, List<String>> getCustomSkillFormats() { return customSkillFormats; }
+    public List<String> getSkillFormatLines(String skillId) {
+        if (skillId != null) {
+            List<String> custom = customSkillFormats.get(skillId.toLowerCase());
+            if (custom != null && !custom.isEmpty()) return custom;
+        }
+        return skillDefaultFormat;
+    }
+
     public void addCustomStat(String key, StatDisplayConfig cfg) {
         if (key != null && cfg != null) {
             customStats.put(key.toLowerCase().replace('_', '-'), cfg);
@@ -503,6 +518,30 @@ public class LoreFormat {
         if (durSec != null) {
             lf.setDurabilityUnbreakable(durSec.getString("unbreakable", "&aUnbreakable"));
             lf.setDurabilityFormat(durSec.getString("format", "%current%/%max%"));
+        }
+
+        // Skill format (matches stat-format structure: default + per-skill overrides)
+        ConfigurationSection skillFmtSec = config.getConfigurationSection("skill-format");
+        if (skillFmtSec != null) {
+            if (skillFmtSec.isList("default")) {
+                lf.setSkillDefaultFormat(skillFmtSec.getStringList("default"));
+            } else if (skillFmtSec.isString("default")) {
+                lf.setSkillDefaultFormat(List.of(skillFmtSec.getString("default")));
+            }
+            ConfigurationSection customSkSec = skillFmtSec.getConfigurationSection("custom");
+            if (customSkSec != null) {
+                for (String sKey : customSkSec.getKeys(false)) {
+                    List<String> lines = customSkSec.isList(sKey) ? customSkSec.getStringList(sKey)
+                            : (customSkSec.isString(sKey) ? List.of(customSkSec.getString(sKey)) : List.of());
+                    if (!lines.isEmpty()) lf.getCustomSkillFormats().put(sKey.toLowerCase(), lines);
+                }
+            }
+            for (String sKey : skillFmtSec.getKeys(false)) {
+                if ("default".equalsIgnoreCase(sKey) || "custom".equalsIgnoreCase(sKey)) continue;
+                List<String> lines = skillFmtSec.isList(sKey) ? skillFmtSec.getStringList(sKey)
+                        : (skillFmtSec.isString(sKey) ? List.of(skillFmtSec.getString(sKey)) : List.of());
+                if (!lines.isEmpty()) lf.getCustomSkillFormats().put(sKey.toLowerCase(), lines);
+            }
         }
 
         return lf;

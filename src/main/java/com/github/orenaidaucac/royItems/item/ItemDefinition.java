@@ -93,6 +93,9 @@ public class ItemDefinition {
     private EcoEnchantReward ecoEnchantReward = null;
     private EnchantExtractionConfig removeEnchantsConfig = null;
 
+    // Custom Skills (<skill_id> -> level)
+    private Map<String, Integer> skills = new LinkedHashMap<>();
+
     public ItemDefinition(ItemType type, String id) {
         this.type = type;
         this.id = id;
@@ -280,4 +283,9 @@ public class ItemDefinition {
     public EnchantExtractionConfig getRemoveEnchantsConfig() { return removeEnchantsConfig; }
     public void setRemoveEnchantsConfig(EnchantExtractionConfig removeEnchantsConfig) { this.removeEnchantsConfig = removeEnchantsConfig; }
     public boolean hasRemoveEnchants() { return removeEnchantsConfig != null && removeEnchantsConfig.isEnabled(); }
+
+    public Map<String, Integer> getSkills() { return skills; }
+    public void setSkills(Map<String, Integer> skills) {
+        this.skills = (skills != null) ? new LinkedHashMap<>(skills) : new LinkedHashMap<>();
+    }
 }

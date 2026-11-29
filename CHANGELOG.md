@@ -1,5 +1,31 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.13] - 2026-11-29
+
+### 🌟 Highlights
+* **Standalone Custom Skills Engine:** Create custom RPG item skills directly inside `plugins/RoyItems/custom-skills/` without requiring MythicMobs—complete with triggers, mechanics, inline/block conditions, targeters, `#level#` math formulas, and `#skill-<id>#` dynamic lore placeholders.
+* **Real-Entity Training Dummies:** Migrated Training Dummies (`/ri dummy spawn`) from client-side packet entities to real server entities (`LivingEntity` + `TextDisplay`) for native hit registration, full visibility, and zero dependency on PacketEvents or ProtocolLib.
+* **Recursive Subfolder Scanning:** Organize both `custom-skills/` and `crafting-station/` configurations into unlimited nested subdirectories.
+
+### ✨ Added
+* **Custom Skills System (`custom-skills/`):**
+  * Supports item-bound skills across all RoyItems item types (`SWORD`, `BOW`, `CROSSBOW`, `STAFF`, `TOOL`, `OFF_HAND`, `WING`, `ARMOR`, `TALISMAN`, `CONSUMABLE`, etc.) with automatic highest-level deduplication when multiple items share the same skill ID.
+  * Includes item triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onLeftClick`, `onShiftLeftClick`, `onConsume`, `onUse`, `onKill`, `onShoot`, `onEquip`, `onUnequip`, `onTimer`, and more), damage/healing/status/movement/projectile/visual/meta mechanics, caster/target/trigger & inline conditions, entity/location/meta targeters, and `#level#` formula evaluation.
+  * Added `#skill-<id>#` lore placeholder and `skill-format` templates to render active skill names, levels, and descriptions in item lore.
+* **Protected Reference File (`custom-skills/_example-skill.yml`):**
+  * Automatically generated and integrity-verified on every server start, plugin enable, and `/ri reload` with complete, up-to-date documentation of all supported mechanics, triggers, conditions, targeters, placeholders, performance limits, and ready-to-copy examples.
+* **Recursive Subfolder Loading:** Both `custom-skills/` and `crafting-station/` now scan nested subdirectories recursively with deterministic loading order, duplicate-ID warnings, symlink safety, and temp/hidden file filtering.
+
+### 🚀 Improved & Changed
+* **Real-Entity Training Dummy Architecture:**
+  * Training Dummies now spawn as real, inert server `LivingEntity` + `TextDisplay` pairs tracked by `PersistentDataContainer` tags (`royitems:dummy_id`, `royitems:dummy_hologram`) with full Folia region-scheduler support.
+  * Added scoped local spawn-bypass handling so dummies can spawn cleanly in protected regions or `doMobSpawning=false` worlds without modifying server GameRules or WorldGuard rules for other mobs.
+  * Added multi-layer anti-removal protection (blocking AI, physics, combustion, targeting, portals, transformations, item pickups, death/damage drops, and interaction) plus chunk load/unload orphan cleanup.
+  * Added rate-limited automatic self-healing (up to 3 respawns per 10 seconds, followed by a 30-second backoff) to recover automatically if an external `/kill` command or entity clearer removes a dummy.
+* **Optional Packet Hooks:** PacketEvents and ProtocolLib are now used exclusively for Damage Heart Particle suppression and are no longer required for Training Dummies.
+
+---
+
 ## [2026.1.12] - 2026-11-28
 
 ### 🌟 Highlights

@@ -11,6 +11,7 @@ import java.util.*;
 public class CraftingStation {
 
     private final String id;
+    private java.nio.file.Path sourceFile;
     private String title = "<gold>Crafting Station</gold>";
     private int size = 54;
     private String permission;
@@ -167,6 +168,8 @@ public class CraftingStation {
     }
 
     public String getId() { return id; }
+    public java.nio.file.Path getSourceFile() { return sourceFile; }
+    public void setSourceFile(java.nio.file.Path sourceFile) { this.sourceFile = sourceFile; }
     public String getTitle() { return title; }
     public int getSize() { return size; }
     public int getRows() { return size / 9; }

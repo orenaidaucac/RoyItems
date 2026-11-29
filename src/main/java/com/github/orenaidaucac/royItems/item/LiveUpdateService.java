@@ -871,7 +871,7 @@ public class LiveUpdateService {
                 def.getItemTier(), def.getItemSet(), def.getGemSockets(),
                 def.getTrimMaterial(), def.getTrimPattern(), def.isHideArmorTrim(),
                 def.getDyeColor(), def.isHideDye(), def.getEquipmentModel(), def.getEquipmentSlot(),
-                def.getVersion(), def.getExpired()
+                def.getVersion(), def.getExpired(), def.getSkills()
         );
 
         // Preservation flags affect how existing items are synchronized
@@ -898,7 +898,8 @@ public class LiveUpdateService {
                             fmt.getEnchantmentFormat(), fmt.getEnchantmentCurseFormat(),
                             fmt.getEnchantmentSymbol(), fmt.getEnchantmentLevelStyle(), fmt.getEnchantmentOrder(),
                             fmt.getEnchantmentCustomNames(),
-                            fmt.getSocketEmpty(), fmt.getSocketFilled()
+                            fmt.getSocketEmpty(), fmt.getSocketFilled(),
+                            fmt.getSkillDefaultFormat(), fmt.getCustomSkillFormats()
                     );
                 }
 

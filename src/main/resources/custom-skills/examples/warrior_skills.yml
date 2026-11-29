@@ -1,0 +1,39 @@
+# ==============================================================================
+# ROYITEMS CUSTOM SKILLS — EXAMPLE WARRIOR SKILLS (Standalone, Not Attached)
+# ==============================================================================
+# Trigger Semantics:
+#   @Self    = Player holding/wearing the RoyItems item
+#   @Trigger = Event counterpart (victim on onAttack/onBowHit, attacker on onDamaged)
+#   @Target  = @Trigger if entity, or entity the player is looking at
+# Default targeter when omitted on an effect line: @Target
+# ==============================================================================
+
+flame_slash:
+  display-name: "Flame Slash"
+  description:
+    - "Unleashes a fiery arc that damages and ignites nearby enemies."
+  chances: "25 + (#level# * 5)"
+  cooldown: "max(2, 8 - #level# * 0.5)"
+  triggers:
+    - onAttack
+  conditions:
+    - crouching false
+  effects:
+    - damage{amount="10 + (#level# * 4)";ignoreArmor=false} @Target
+    - ignite{ticks="40 + (#level# * 10)"} @Target
+    - particlering{particle=FLAME;radius=2.5;points=16} @TargetLocation
+    - sound{sound=ENTITY_BLAZE_SHOOT;volume=0.8;pitch=1.2} @SelfLocation
+
+life_drain:
+  display-name: "Life Drain"
+  description:
+    - "Steals health when striking enemies below 50% HP."
+  chances: 35
+  cooldown: 6
+  triggers:
+    - onAttack
+  target-conditions:
+    - healthpercent{percent=<50} true
+  effects:
+    - consume{damage="8 + #level# * 2";heal="4 + #level#"} @Target
+    - particle{particle=HEART;amount=6;spread=0.4} @SelfLocation
