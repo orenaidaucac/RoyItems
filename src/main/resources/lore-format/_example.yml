@@ -41,6 +41,8 @@
 #   #expiration#         - Real-time expiration timer countdown
 #   #custom-model-data#  - CustomModelData integer for 3D resource packs
 #   #stats#              - Aggregate block containing all item statistics
+#   #skills#             - Aggregate block rendering all item skills in declaration order (smart-pruned if none)
+#   #skill-<id>#         - (Deprecated) Specific Custom Skill block; prefer #skills# for automatic listing
 # ==============================================================================
 
 # ==============================================================================
@@ -168,6 +170,51 @@ stat-format:
     symbol: "⛏"
     format: "<gray>%symbol% %name%: <#FFD166>%value%</#FFD166></gray>"
     percent-format: "<gray>%symbol% %name%: <#FFD166>%value%</#FFD166></gray>"
+
+# ==============================================================================
+# CUSTOM SKILLS FORMATTING CONFIGURATION (SKILL-FORMAT SECTION)
+# Customize how Custom Skills (#skills#) render in item lore.
+#
+# HOW TO USE:
+# 1. Place "#skills#" on its own standalone line inside your format: list.
+#    - RoyItems automatically renders all skills attached to the item (under its
+#      "skills:" section) in their exact YAML declaration order.
+#    - Each skill renders using skill-format.custom.<skill_id> (if defined) or
+#      falls back to skill-format.default.
+#    - If an item has NO skills, the #skills# line and any adjacent dangling
+#      "#bar#" divider are automatically omitted (zero blank lines).
+#    - Works across all ItemTypes (SWORD, BOW, ARMOR, TALISMAN, CONSUMABLE, etc.).
+#    - (Backward compatibility: legacy "#skill-<id>#" still works, and if both
+#      appear in the same format, #skills# skips any skill already rendered by
+#      #skill-<id># so nothing is duplicated.)
+# 2. Configure "skill-format.default" as the fallback template for any skill that
+#    does not have a dedicated override under "skill-format.custom.<skill_id>"
+#    (or directly under "skill-format.<skill_id>").
+#    - If a <skill_id> is missing from custom-skills/, RoyItems safely falls back
+#      to its raw ID as #name#, 100% chance, and 0s cooldown (no internal errors).
+# 3. Supported placeholders inside skill-format lines (static lore):
+#    - #name# / %name%               : Skill display-name (from custom-skills/*.yml)
+#    - #level# / %level%             : Skill level attached to the item
+#    - #chance# / %chance%           : Evaluated activation chance (%) for #level#
+#    - #cooldown# / %cooldown%       : Evaluated cooldown (seconds) for #level#
+#    - #description# / %description% : Skill description (expands multi-line lists)
+#    - #calc:<expr>#                 : Math formula using #level# (e.g. #calc:5 + #level# * 3#)
+#    (Note: Runtime combat placeholders #damage#, #health#, #max-health# are NOT
+#     available in static lore and will fall back to 0 with a load warning.)
+# 4. Formatting tips:
+#    - Always place #skills# on its own standalone line (not inline with text).
+#    - Supports MiniMessage (<gradient:...>), Hex (&#RRGGBB), and Legacy (&6, &e).
+# ==============================================================================
+skill-format:
+  default:
+    - "&6✦ &e#name# &7(Lv.#level#)"
+    - "&7  #description#"
+    - "&7  &8Chance: &f#chance#% &8| &8CD: &f#cooldown#s"
+  custom:
+    ember_strike:
+      - "<gradient:#FF512F:#F09819>🔥 #name# Lv.#level#</gradient>"
+      - "&7  #description#"
+      - "&7  &8Bonus Damage: &c+#calc:5 + #level# * 3# &8| &8CD: &f#cooldown#s"
 
 # ==============================================================================
 # 4. CUSTOMIZABLE SECTIONS (NO HARDCODED TEXT)

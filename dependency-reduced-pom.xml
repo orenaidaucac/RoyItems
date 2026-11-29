@@ -112,6 +112,10 @@
       <id>phoenixplugins</id>
       <url>https://repo.phoenixplugins.com/repository/maven-public/</url>
     </repository>
+    <repository>
+      <id>lumine-repo</id>
+      <url>https://mvn.lumine.io/repository/maven-public/</url>
+    </repository>
   </repositories>
   <dependencies>
     <dependency>
@@ -190,6 +194,12 @@
       <groupId>net.luckperms</groupId>
       <artifactId>api</artifactId>
       <version>5.4</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.lumine</groupId>
+      <artifactId>Mythic-Dist</artifactId>
+      <version>5.14.0</version>
       <scope>provided</scope>
     </dependency>
     <dependency>

@@ -59,6 +59,10 @@ public final class SkillExecutor {
         this.tier3Handler = new MechanicTier3Handler(plugin, this, variableStore, tempBlockTracker);
     }
 
+    public SkillConfig getConfig() {
+        return registry.getConfig();
+    }
+
     public boolean executeSkill(SkillDefinition skill, SkillExecutionContext ctx) {
         if (skill == null || !skill.valid() || ctx == null || ctx.getCaster() == null) return false;
         Player caster = ctx.getCaster();
@@ -82,7 +86,7 @@ public final class SkillExecutor {
         }
 
         // Chance roll (0.0 - 100.0)
-        double chance = skill.evaluateChance(ctx.getLevel());
+        double chance = skill.evaluateChance(ctx);
         if (chance <= 0.0 || (chance < 100.0 && ThreadLocalRandom.current().nextDouble(100.0) >= chance)) {
             return false;
         }

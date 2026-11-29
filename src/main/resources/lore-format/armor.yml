@@ -1,7 +1,13 @@
+# ==============================================================================
+# RoyItems Armor Lore Format (see lore-format/_example.yml for full guide)
+# Place "#skills#" on its own line in format: to render all attached skills.
+# ==============================================================================
 format:
   - "&7Armor Piece: &f#type#"
   - "#bar#"
   - "#stats#"
+  - "#bar#"
+  - "#skills#"
   - "#bar#"
   - "#enchantments#"
   - "#sockets#"
@@ -19,3 +25,10 @@ stat-format:
   percentage-negative: "&7#name#: &c-#value#%"
 
 bar: "&8&m------------------------"
+
+# Custom Skill formatting (#name#, #level#, #chance#, #cooldown#, #description#, #calc:<expr>#)
+skill-format:
+  default:
+    - "&6✦ &e#name# &7(Lv.#level#)"
+    - "&7  #description#"
+    - "&7  &8Chance: &f#chance#% &8| &8CD: &f#cooldown#s"

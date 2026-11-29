@@ -326,6 +326,7 @@ public class DynamicLoreEngine {
         List<String> processed = new ArrayList<>();
         String barString = format.getBar() != null ? format.getBar() : "&8&m------------------------";
         boolean enchantmentsPlaced = false;
+        Set<String> explicitSkillIds = collectExplicitSkillPlaceholders(template);
 
         for (String rawLine : template) {
             if (rawLine == null) continue;
@@ -364,6 +365,16 @@ public class DynamicLoreEngine {
                     || trimmed.equalsIgnoreCase("#lore#") || trimmed.equalsIgnoreCase("%lore%")) {
                 if (def.getLore() != null) {
                     processed.addAll(def.getLore());
+                }
+            } else if (trimmed.equalsIgnoreCase("#skills#") || trimmed.equalsIgnoreCase("%skills%")) {
+                if (def.getSkills() != null && !def.getSkills().isEmpty()) {
+                    for (Map.Entry<String, Integer> entry : def.getSkills().entrySet()) {
+                        Integer skillLevel = entry.getValue();
+                        if (skillLevel == null || skillLevel <= 0) continue;
+                        String lowerSkillId = entry.getKey().toLowerCase(Locale.ROOT);
+                        if (explicitSkillIds.contains(lowerSkillId)) continue;
+                        processed.addAll(formatSkillBlock(entry.getKey(), skillLevel, format, df));
+                    }
                 }
             } else if (isSkillPlaceholder(trimmed)) {
                 String skillId = extractSkillPlaceholderId(trimmed);
@@ -550,6 +561,20 @@ public class DynamicLoreEngine {
         return s;
     }
 
+    private static Set<String> collectExplicitSkillPlaceholders(List<String> template) {
+        if (template == null || template.isEmpty()) return Set.of();
+        Set<String> ids = null;
+        for (String raw : template) {
+            if (raw == null) continue;
+            String trimmed = raw.trim();
+            if (isSkillPlaceholder(trimmed)) {
+                if (ids == null) ids = new HashSet<>();
+                ids.add(extractSkillPlaceholderId(trimmed).toLowerCase(Locale.ROOT));
+            }
+        }
+        return ids != null ? ids : Set.of();
+    }
+
     private static boolean isSkillPlaceholder(String trimmed) {
         String lower = trimmed.toLowerCase(Locale.ROOT);
         return (lower.startsWith("#skill-") && lower.endsWith("#") && lower.length() > 8)
@@ -567,26 +592,45 @@ public class DynamicLoreEngine {
         var skillDef = sm != null ? sm.getSkill(skillId) : null;
 
         String displayName = skillDef != null ? skillDef.displayName() : skillId;
-        String desc = (skillDef != null && !skillDef.description().isEmpty())
-                ? String.join(" ", skillDef.description()) : "";
+        List<String> descLines = (skillDef != null && skillDef.description() != null)
+                ? skillDef.description() : List.of();
         String chanceStr = skillDef != null ? df.format(skillDef.evaluateChance(level)) : "100";
         String cdStr = skillDef != null ? df.format(skillDef.evaluateCooldownSeconds(level)) : "0";
 
         List<String> out = new ArrayList<>(template.size());
         for (String line : template) {
-            String rendered = line
+            String base = line
                     .replace("#level#", Integer.toString(level))
                     .replace("%level%", Integer.toString(level))
                     .replace("#name#", displayName)
                     .replace("%name%", displayName)
-                    .replace("#description#", desc)
-                    .replace("%description%", desc)
                     .replace("#chance#", chanceStr)
                     .replace("%chance%", chanceStr)
                     .replace("#cooldown#", cdStr)
-                    .replace("%cooldown%", cdStr);
-            rendered = evaluateCalcPlaceholders(rendered, level, df);
-            out.add(rendered);
+                    .replace("%cooldown%", cdStr)
+                    .replace("#damage#", "0")
+                    .replace("#health#", "0")
+                    .replace("#max-health#", "0")
+                    .replace("#self-health#", "0")
+                    .replace("#self-max-health#", "0")
+                    .replace("#target-health#", "0")
+                    .replace("#target-max-health#", "0");
+            base = evaluateCalcPlaceholders(base, level, df);
+
+            if (base.contains("#description#") || base.contains("%description%")) {
+                if (descLines.isEmpty()) {
+                    String stripped = base.replace("#description#", "").replace("%description%", "").trim();
+                    if (!stripped.isEmpty()) {
+                        out.add(base.replace("#description#", "").replace("%description%", ""));
+                    }
+                } else {
+                    for (String descLine : descLines) {
+                        out.add(base.replace("#description#", descLine).replace("%description%", descLine));
+                    }
+                }
+            } else {
+                out.add(base);
+            }
         }
         return out;
     }
@@ -602,7 +646,8 @@ public class DynamicLoreEngine {
             sb.append(line, cursor, start);
             String expr = line.substring(start + 6, end).trim();
             try {
-                double val = com.github.orenaidaucac.royItems.skill.math.CompiledExpression.compile(expr).evaluate(level);
+                double val = com.github.orenaidaucac.royItems.skill.math.CompiledExpression.compile(expr)
+                        .evaluate(varName -> "level".equalsIgnoreCase(varName) ? level : 0.0);
                 sb.append(df.format(val));
             } catch (Exception e) {
                 sb.append("0");

@@ -1,10 +1,16 @@
 package com.github.orenaidaucac.royItems.skill;
 
+import com.github.orenaidaucac.royItems.integration.MythicMobsHook;
 import com.github.orenaidaucac.royItems.skill.math.CompiledExpression;
 import com.github.orenaidaucac.royItems.skill.model.*;
 import com.github.orenaidaucac.royItems.skill.parser.SkillLineParser;
 import com.github.orenaidaucac.royItems.skill.runtime.MechanicCatalog;
+import com.github.orenaidaucac.royItems.skill.runtime.SkillExecutionContext;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -72,5 +78,54 @@ class SkillSystemUnitTest {
         assertEquals(3, MechanicCatalog.getTier("prison"));
         assertEquals(0, MechanicCatalog.getTier("summon"));
         assertEquals(0, MechanicCatalog.getTier("disguise"));
+    }
+
+    @Test
+    void runtimePlaceholdersDamageHealthMaxHealthAndModifySyncWorkSafely() {
+        SkillExecutionContext ctx = new SkillExecutionContext(
+                null, 2, null, null, null, 24.5, null, 1.0, 0, Set.of()
+        );
+        var lookup = ctx.mathLookup(null, null);
+        assertEquals(24.5, CompiledExpression.compile("#damage#").evaluate(lookup), 1e-6);
+        assertEquals(0.0, CompiledExpression.compile("#health#").evaluate(lookup), 1e-6);
+        assertEquals(0.0, CompiledExpression.compile("#max-health#").evaluate(lookup), 1e-6);
+        assertEquals(0.0, CompiledExpression.compile("#self-health#").evaluate(lookup), 1e-6);
+        assertEquals(0.0, CompiledExpression.compile("#target-max-health#").evaluate(lookup), 1e-6);
+
+        // String resolution uses consistent formatting without leaking raw placeholders
+        assertEquals("Hit for 24.5 (HP: 0/0)", ctx.resolvePlaceholders("Hit for #damage# (HP: #health#/#max-health#)", null, null));
+
+        // After modifydamage updates eventDamage, subsequent placeholders & chances see new value
+        ctx.setEventDamage(40.0);
+        assertEquals(40.0, CompiledExpression.compile("#damage#").evaluate(ctx.mathLookup(null, null)), 1e-6);
+        SkillDefinition chanceSkill = new SkillDefinition(
+                "test_chance", null, "test.yml", "Test", List.of(),
+                CompiledExpression.compile("min(100, #damage# * 2)"),
+                CompiledExpression.constant(0.0),
+                List.of(), List.of(), List.of(), List.of(), List.of(), true
+        );
+        assertEquals(80.0, chanceSkill.evaluateChance(ctx), 1e-6);
+    }
+
+    @Test
+    void mythicMobsMechanicAliasesAndSafeSoftDependWorkWithoutPlugin() {
+        assertEquals("mythicmobskills", MechanicCatalog.canonicalize("mythicmobskills"));
+        assertEquals("mythicmobskills", MechanicCatalog.canonicalize("mmskills"));
+        assertTrue(MechanicCatalog.isSupported("mythicmobskills"));
+
+        EffectLineSpec spec = SkillLineParser.parseEffectLine(
+                1,
+                "- mmskills{s=RoyFireBolt;power=\"1 + #level# * 0.5\"} @Target",
+                SkillConfig.defaults()
+        );
+        assertEquals("mmskills", spec.mechanic());
+        assertEquals("RoyFireBolt", spec.params().get("skill"));
+
+        MythicMobsHook hook = new MythicMobsHook();
+        assertFalse(hook.setup());
+        assertFalse(hook.isAvailable());
+        assertFalse(hook.hasSkill("RoyFireBolt"));
+        assertFalse(hook.castMythicSkill(null, "RoyFireBolt", null, null, List.of(), List.of(), 1.0f, 1, 1));
+        assertEquals(0, MythicMobsHook.getActiveCastDepth(UUID.randomUUID()));
     }
 }

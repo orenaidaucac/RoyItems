@@ -101,6 +101,12 @@ public class LoreFormat {
         this.enchantmentCustomNames = new HashMap<>(other.enchantmentCustomNames);
         this.durabilityUnbreakable = other.durabilityUnbreakable;
         this.durabilityFormat = other.durabilityFormat;
+        this.socketEmpty = other.socketEmpty;
+        this.socketFilled = other.socketFilled;
+        this.skillDefaultFormat = other.skillDefaultFormat != null ? new ArrayList<>(other.skillDefaultFormat) : new ArrayList<>();
+        for (Map.Entry<String, List<String>> e : other.customSkillFormats.entrySet()) {
+            this.customSkillFormats.put(e.getKey(), new ArrayList<>(e.getValue()));
+        }
         this.customStats.putAll(other.customStats);
     }
 
@@ -542,9 +548,31 @@ public class LoreFormat {
                         : (skillFmtSec.isString(sKey) ? List.of(skillFmtSec.getString(sKey)) : List.of());
                 if (!lines.isEmpty()) lf.getCustomSkillFormats().put(sKey.toLowerCase(), lines);
             }
+            warnIfRuntimePlaceholdersInSkillFormat(id, lf);
         }
 
         return lf;
+    }
+
+    private static void warnIfRuntimePlaceholdersInSkillFormat(String formatId, LoreFormat lf) {
+        List<String> allLines = new ArrayList<>(lf.getSkillDefaultFormat());
+        for (List<String> customLines : lf.getCustomSkillFormats().values()) {
+            allLines.addAll(customLines);
+        }
+        for (String line : allLines) {
+            if (line == null) continue;
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.contains("#damage#") || lower.contains("#health#") || lower.contains("#max-health#")
+                    || lower.contains("#self-health#") || lower.contains("#self-max-health#")
+                    || lower.contains("#target-health#") || lower.contains("#target-max-health#")) {
+                if (org.bukkit.Bukkit.getServer() != null) {
+                    org.bukkit.Bukkit.getLogger().warning("[RoyItems] lore-format '" + formatId
+                            + "' uses runtime-only placeholders (#damage#/#health#/#max-health#) inside skill-format; "
+                            + "static item lore will safely fall back to 0.");
+                }
+                break;
+            }
+        }
     }
 
     private static void parseStatConfigSection(LoreFormat lf, String key, ConfigurationSection s) {

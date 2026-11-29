@@ -55,7 +55,12 @@ public final class ItemSkillListener implements Listener {
     public void onAttack(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
         var activeHit = SkillDamageHelper.peekActiveSkillHit(event.getEntity().getUniqueId());
+        if (activeHit != null && plugin.getDummyManager() != null
+                && plugin.getDummyManager().getDummyByEntity(event.getEntity()) != null) {
+            return;
+        }
         int depth = activeHit != null ? activeHit.recursionDepth() : 0;
+        depth = Math.max(depth, com.github.orenaidaucac.royItems.integration.MythicMobsHook.getActiveCastDepth(attacker.getUniqueId()));
         fireWithDepth(attacker, SkillTriggerType.ON_ATTACK, event.getEntity(), event.getEntity(), event.getDamage(), event, depth);
     }
 
@@ -65,6 +70,7 @@ public final class ItemSkillListener implements Listener {
         Entity damager = (event instanceof EntityDamageByEntityEvent ede) ? ede.getDamager() : victim;
         var activeHit = SkillDamageHelper.peekActiveSkillHit(victim.getUniqueId());
         int depth = activeHit != null ? activeHit.recursionDepth() : 0;
+        depth = Math.max(depth, com.github.orenaidaucac.royItems.integration.MythicMobsHook.getActiveCastDepth(victim.getUniqueId()));
         fireWithDepth(victim, SkillTriggerType.ON_DAMAGED, damager, damager, event.getDamage(), event, depth);
     }
 

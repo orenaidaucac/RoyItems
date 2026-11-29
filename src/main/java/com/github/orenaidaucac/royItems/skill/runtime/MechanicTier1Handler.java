@@ -93,7 +93,11 @@ public final class MechanicTier1Handler {
                         case "MULTIPLY" -> cur * amt;
                         default -> Math.max(0.0, amt);
                     };
-                    ede.setDamage(Math.max(0.0, next));
+                    double nextClamped = Math.max(0.0, next);
+                    ede.setDamage(nextClamped);
+                    ctx.setEventDamage(nextClamped);
+                    double ratio = cur > 0.0001 ? (nextClamped / cur) : 1.0;
+                    SkillDamageHelper.recordModifiedEventMultiplier(ede, ratio);
                 }
             }
             case "heal" -> {
@@ -481,7 +485,12 @@ public final class MechanicTier1Handler {
             }
             case "lightning" -> {
                 for (Location l : allTargetLocations(batch)) {
-                    if (l.getWorld() != null) plugin.getPlatformScheduler().runLocation(l, () -> l.getWorld().strikeLightning(l));
+                    if (l.getWorld() != null) plugin.getPlatformScheduler().runLocation(l, () -> {
+                        var strike = l.getWorld().strikeLightning(l);
+                        if (caster != null) {
+                            SkillDamageHelper.tagSkillEntity(plugin, strike, caster.getUniqueId());
+                        }
+                    });
                 }
             }
             case "fakelightning" -> {
@@ -508,6 +517,27 @@ public final class MechanicTier1Handler {
             case "skill" -> {
                 String subId = p.getOrDefault("skill", "");
                 executor.executeSubSkill(subId, ctx, power);
+            }
+            case "mythicmobskills" -> {
+                String mmSkill = p.getOrDefault("skill", p.getOrDefault("s", "")).trim();
+                if (mmSkill.isEmpty()) break;
+                var mmHook = plugin.getIntegrationManager() != null ? plugin.getIntegrationManager().getMythicMobsHook() : null;
+                if (mmHook == null || !mmHook.isAvailable() || mmHook.isSkillBridgeDisabled()) break;
+                if (ctx.getRecursionDepth() >= executor.getConfig().maxRecursionDepth()) break;
+                if (!mmHook.hasSkill(mmSkill)) {
+                    if (mmHook.shouldWarnRateLimited("missing_mm_skill:" + mmSkill, 30_000L)) {
+                        plugin.getLogger().warning("[CustomSkills] MythicMobs skill '" + mmSkill + "' does not exist; skipping.");
+                    }
+                    break;
+                }
+                float mmPower = (float) Math.max(0.0, executor.evalNumeric(eff, "power", 1.0, ctx, ctx.getPrimaryTarget()) * power);
+                List<Entity> eTargets = new ArrayList<>(batch.entities());
+                List<Location> lTargets = eTargets.isEmpty() ? allTargetLocations(batch) : List.of();
+                int nextDepth = ctx.getRecursionDepth() + 1;
+                plugin.getPlatformScheduler().runEntity(caster, () -> mmHook.castMythicSkill(
+                        caster, mmSkill, ctx.getTriggerEntity(), ctx.getOrigin(),
+                        eTargets, lTargets, mmPower, ctx.getLevel(), nextDepth
+                ));
             }
             case "randomskill" -> {
                 String raw = p.getOrDefault("skills", p.getOrDefault("skill", ""));

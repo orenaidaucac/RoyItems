@@ -586,7 +586,7 @@ public final class RoyItems extends JavaPlugin {
 
     private void registerListeners() {
         var pm = getServer().getPluginManager();
-        pm.registerEvents(new CombatListener(statManager, defenseManager, integrationManager.getMythicMobsHook()), this);
+        pm.registerEvents(new CombatListener(statManager, defenseManager, integrationManager.getMythicMobsHook(), this::getDummyManager), this);
         pm.registerEvents(new com.github.orenaidaucac.royItems.lore.EnchantmentListener(this, itemPDCManager, dynamicLoreEngine, platformScheduler), this);
         pm.registerEvents(new PlayerEquipmentListener(statManager, platformScheduler, liveUpdateService, requirementChecker, itemPDCManager, itemRegistry), this);
         if (skillManager != null) {

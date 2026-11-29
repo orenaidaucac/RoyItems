@@ -1,17 +1,25 @@
 package com.github.orenaidaucac.royItems.dummy;
 
 import com.github.orenaidaucac.royItems.RoyItems;
+import com.github.orenaidaucac.royItems.skill.runtime.SkillDamageHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LightningStrike;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Trident;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
+import org.bukkit.metadata.FixedMetadataValue;
+
+import java.util.UUID;
 
 /**
  * Protects real-entity Training Dummies against all external harm, interactions,
@@ -89,17 +97,62 @@ public final class DummyProtectionListener implements Listener {
             return;
         }
 
+        // 1. Custom Skill direct / AoE / repeat / delayed / aura / dot damage via SkillDamageHelper
+        SkillDamageHelper.ActiveSkillHit activeSkillHit = SkillDamageHelper.consumeActiveSkillHit(entity.getUniqueId());
+        if (activeSkillHit != null) {
+            Player caster = resolveAttackerPlayer(event);
+            dummyManager.handleSkillDamage(caster, dummy, event.getDamage());
+            return;
+        }
+
+        // 1b. MythicMobs damage already routed via MythicDamageEvent
+        if (com.github.orenaidaucac.royItems.integration.MythicMobsHook.consumeRecentDummyHit(entity.getUniqueId())) {
+            return;
+        }
+
         if (event instanceof EntityDamageByEntityEvent ede) {
             Entity damager = ede.getDamager();
             if (damager instanceof Player player) {
-                dummyManager.handlePlayerAttack(player, dummy);
+                if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) {
+                    dummyManager.handleSkillDamage(player, dummy, event.getDamage());
+                } else {
+                    Double modMult = SkillDamageHelper.consumeModifiedEventMultiplier(event);
+                    dummyManager.handlePlayerAttack(player, dummy, modMult != null ? modMult : 1.0);
+                }
+            } else if (damager instanceof LightningStrike strike) {
+                UUID casterId = SkillDamageHelper.getSkillEntityCaster(plugin, strike);
+                Player caster = casterId != null ? Bukkit.getPlayer(casterId) : null;
+                dummyManager.handleSkillDamage(caster, dummy, event.getDamage());
             } else if (damager instanceof Projectile proj && proj.getShooter() instanceof Player shooter) {
-                dummyManager.handleProjectileDamage(shooter, dummy, proj, shooter.getInventory().getItemInMainHand());
+                if (proj instanceof AbstractArrow || proj instanceof Trident) {
+                    dummyManager.handleProjectileDamage(shooter, dummy, proj, shooter.getInventory().getItemInMainHand());
+                } else if (!proj.hasMetadata("roy_dummy_hit_registered")) {
+                    proj.setMetadata("roy_dummy_hit_registered", new FixedMetadataValue(plugin, true));
+                    double dmg = event.getDamage() > 0.0 ? event.getDamage() : 8.0;
+                    dummyManager.handleSkillDamage(shooter, dummy, dmg);
+                }
                 try {
                     proj.remove();
                 } catch (Throwable ignored) {}
             }
         }
+    }
+
+    private Player resolveAttackerPlayer(EntityDamageEvent event) {
+        if (event instanceof EntityDamageByEntityEvent ede) {
+            if (ede.getDamager() instanceof Player p) return p;
+            if (ede.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player p) return p;
+            if (ede.getDamager() instanceof LightningStrike strike) {
+                UUID casterId = SkillDamageHelper.getSkillEntityCaster(plugin, strike);
+                if (casterId != null) return Bukkit.getPlayer(casterId);
+            }
+        }
+        return null;
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        dummyManager.handlePlayerQuit(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)

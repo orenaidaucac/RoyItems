@@ -223,7 +223,9 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
                     plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo + ") Unsupported effect '" + spec.mechanic() + "'.");
                     continue;
                 }
-                validateResourceEnums(spec, canonical, rel, id, lineNo);
+                if (!validateResourceEnums(spec, canonical, rel, id, lineNo)) {
+                    continue;
+                }
                 effects.add(spec);
             } catch (Exception e) {
                 plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo + ") Syntax error: " + e.getMessage());
@@ -237,7 +239,7 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
         );
     }
 
-    private void validateResourceEnums(EffectLineSpec spec, String canonical, String rel, String id, int lineNo) {
+    private boolean validateResourceEnums(EffectLineSpec spec, String canonical, String rel, String id, int lineNo) {
         Map<String, String> p = spec.params();
         if ("sound".equals(canonical)) {
             String s = p.getOrDefault("sound", p.getOrDefault("type", ""));
@@ -254,7 +256,24 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
             if (!pot.isBlank() && MinecraftRegistryHelper.resolvePotion(pot) == null) {
                 plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo + ") Unknown PotionEffectType '" + pot + "'.");
             }
+        } else if ("mythicmobskills".equals(canonical)) {
+            String mmSkill = p.getOrDefault("skill", p.getOrDefault("s", "")).trim();
+            if (mmSkill.isEmpty()) {
+                plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                        + ") Missing required 'skill' parameter for mythicmobskills.");
+                return false;
+            }
+            var mmHook = plugin.getIntegrationManager() != null ? plugin.getIntegrationManager().getMythicMobsHook() : null;
+            if (mmHook == null || !mmHook.isAvailable()) {
+                if (mmHook == null || mmHook.shouldWarnRateLimited("missing_mm_plugin", 60_000L)) {
+                    plugin.getLogger().warning("[CustomSkills] MythicMobs is not installed/enabled; mythicmobskills effects will be disabled until MythicMobs is available.");
+                }
+            } else if (!mmHook.hasSkill(mmSkill)) {
+                plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                        + ") MythicMobs skill '" + mmSkill + "' is not currently loaded (will re-check at runtime).");
+            }
         }
+        return true;
     }
 
     private List<ConditionSpec> parseConditionList(List<String> lines, String rel, String id, String sectionName) {

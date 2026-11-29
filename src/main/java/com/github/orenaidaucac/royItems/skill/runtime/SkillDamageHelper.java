@@ -4,13 +4,19 @@ import com.github.orenaidaucac.royItems.RoyItems;
 import com.github.orenaidaucac.royItems.stat.DefenseManager;
 import com.github.orenaidaucac.royItems.stat.PlayerStatCache;
 import com.github.orenaidaucac.royItems.stat.StatType;
+import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -22,6 +28,9 @@ public final class SkillDamageHelper {
     public record ActiveSkillHit(int recursionDepth, boolean ignoreDefense) {}
 
     private static final Map<UUID, ActiveSkillHit> ACTIVE_SKILL_HITS = new ConcurrentHashMap<>();
+    private static final Map<EntityDamageEvent, Double> MODIFIED_EVENT_MULTIPLIERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final String SKILL_CASTER_PDC_KEY = "skill_caster";
 
     private SkillDamageHelper() {}
 
@@ -31,6 +40,39 @@ public final class SkillDamageHelper {
 
     public static ActiveSkillHit peekActiveSkillHit(UUID targetId) {
         return targetId != null ? ACTIVE_SKILL_HITS.get(targetId) : null;
+    }
+
+    public static void recordModifiedEventMultiplier(EntityDamageEvent event, double multiplier) {
+        if (event != null && !Double.isNaN(multiplier) && !Double.isInfinite(multiplier) && multiplier >= 0.0) {
+            MODIFIED_EVENT_MULTIPLIERS.put(event, multiplier);
+        }
+    }
+
+    public static Double consumeModifiedEventMultiplier(EntityDamageEvent event) {
+        return event != null ? MODIFIED_EVENT_MULTIPLIERS.remove(event) : null;
+    }
+
+    public static void tagSkillEntity(RoyItems plugin, Entity entity, UUID casterUuid) {
+        if (plugin == null || entity == null || casterUuid == null) return;
+        entity.getPersistentDataContainer().set(
+                new NamespacedKey(plugin, SKILL_CASTER_PDC_KEY),
+                PersistentDataType.STRING,
+                casterUuid.toString()
+        );
+    }
+
+    public static UUID getSkillEntityCaster(RoyItems plugin, Entity entity) {
+        if (plugin == null || entity == null) return null;
+        String raw = entity.getPersistentDataContainer().get(
+                new NamespacedKey(plugin, SKILL_CASTER_PDC_KEY),
+                PersistentDataType.STRING
+        );
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     public static void dealSkillDamage(

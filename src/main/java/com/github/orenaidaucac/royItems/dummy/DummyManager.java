@@ -152,6 +152,7 @@ public class DummyManager {
         centered.setZ(loc.getBlockZ() + 0.5);
 
         TrainingDummy dummy = new TrainingDummy(id, centered, mobTypeName, entityType);
+        applyGlobalDpsConfig(dummy);
         dummies.put(key, dummy);
         saveDummyToFile(dummy);
         spawnRealEntities(dummy);
@@ -581,7 +582,36 @@ public class DummyManager {
         });
     }
 
+    private void applyGlobalDpsConfig(TrainingDummy dummy) {
+        if (dummy == null || plugin.getConfig() == null) return;
+        dummy.setDpsWindowSeconds(plugin.getConfig().getDouble("training-dummy.dps-window-seconds", 5.0));
+        dummy.setDpsMinDurationSeconds(plugin.getConfig().getDouble("training-dummy.dps-min-duration-seconds", 1.0));
+        dummy.setSessionResetDelaySeconds(plugin.getConfig().getInt("training-dummy.session-reset-delay-seconds", 5));
+    }
+
+    public void handleSkillDamage(Player caster, TrainingDummy dummy, double skillDamage) {
+        if (dummy == null || Double.isNaN(skillDamage) || Double.isInfinite(skillDamage) || skillDamage <= 0.0) return;
+        if (caster != null && (caster.isDead() || caster.getGameMode() == GameMode.SPECTATOR)) return;
+
+        Runnable recordTask = () -> {
+            DummyDamageEvent event = new DummyDamageEvent(caster, dummy, skillDamage, false, false);
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled() || event.getDamage() <= 0.0) return;
+            applyDamageToDummy(caster, dummy, event.getDamage(), event.isCrit(), dummy.getLocation().clone().add(0, 1.0, 0), false);
+        };
+
+        if (caster != null && caster.isOnline()) {
+            plugin.getPlatformScheduler().runEntity(caster, recordTask);
+        } else if (dummy.getLocation() != null && dummy.getLocation().getWorld() != null) {
+            plugin.getPlatformScheduler().runLocation(dummy.getLocation(), recordTask);
+        }
+    }
+
     public void handlePlayerAttack(Player player, TrainingDummy dummy) {
+        handlePlayerAttack(player, dummy, 1.0);
+    }
+
+    public void handlePlayerAttack(Player player, TrainingDummy dummy, double damageMultiplier) {
         if (player == null || dummy == null) return;
         if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return;
         if (player.getWorld() == null || !player.getWorld().equals(dummy.getLocation().getWorld())) return;
@@ -673,6 +703,9 @@ public class DummyManager {
                 finalDamage *= Math.max(1.5, 1.0 + (critBonus / 100.0));
             }
             finalDamage += cache.calculateTotal(StatType.PVE_DAMAGE, 0.0);
+            if (damageMultiplier >= 0.0 && Math.abs(damageMultiplier - 1.0) > 0.0001) {
+                finalDamage *= damageMultiplier;
+            }
 
             DummyDamageEvent event = new DummyDamageEvent(player, dummy, finalDamage, isCrit, false);
             Bukkit.getPluginManager().callEvent(event);
@@ -683,20 +716,20 @@ public class DummyManager {
     }
 
     public void applyDamageToDummy(Player player, TrainingDummy dummy, double damage, boolean isCrit, Location hitLoc, boolean isProjectile) {
-        dummy.recordHit(damage, isCrit);
+        dummy.recordHit(player != null ? player.getUniqueId() : null, damage, isCrit);
 
         Location dLoc = dummy.getLocation();
         if (dLoc.getWorld() != null) {
             Location fxLoc = hitLoc != null ? hitLoc : dLoc.clone().add(0, 1.0, 0);
             if (isCrit) {
                 dLoc.getWorld().spawnParticle(Particle.CRIT, fxLoc, 15, 0.3, 0.3, 0.3, 0.1);
-                player.playSound(dLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.9f, 1.15f);
+                if (player != null) player.playSound(dLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.9f, 1.15f);
             } else if (isProjectile) {
                 dLoc.getWorld().spawnParticle(Particle.CRIT, fxLoc, 6, 0.2, 0.2, 0.2, 0.05);
-                player.playSound(dLoc, Sound.ENTITY_ARROW_HIT_PLAYER, 0.9f, 1.0f);
+                if (player != null) player.playSound(dLoc, Sound.ENTITY_ARROW_HIT_PLAYER, 0.9f, 1.0f);
             } else {
                 dLoc.getWorld().spawnParticle(Particle.SWEEP_ATTACK, dLoc.clone().add(0, 1.0, 0), 1);
-                player.playSound(dLoc, Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.8f, 1.0f);
+                if (player != null) player.playSound(dLoc, Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.8f, 1.0f);
             }
         }
 
@@ -834,11 +867,14 @@ public class DummyManager {
                         config.getDouble("location.z"), (float) config.getDouble("location.yaw", 0.0), (float) config.getDouble("location.pitch", 0.0));
                 String mobType = config.getString("mob-type", "ZOMBIE");
                 TrainingDummy dummy = new TrainingDummy(id, loc, mobType, resolveEntityType(mobType));
+                applyGlobalDpsConfig(dummy);
 
                 dummy.setLookAtPlayer(config.getBoolean("settings.look-at-player", true));
                 dummy.setLookRange(config.getDouble("settings.look-range", 12.0));
                 dummy.setTrackingRange(config.getDouble("settings.tracking-range", 48.0));
-                dummy.setSessionResetDelaySeconds(config.getInt("settings.session-reset-delay-seconds", 5));
+                if (config.contains("settings.session-reset-delay-seconds")) {
+                    dummy.setSessionResetDelaySeconds(config.getInt("settings.session-reset-delay-seconds", 5));
+                }
 
                 dummy.setHologramEnabled(config.getBoolean("hologram.enabled", true));
                 dummy.setHologramOffsetY(config.getDouble("hologram.offset-y", 0.0));
@@ -947,11 +983,21 @@ public class DummyManager {
         try { return Integer.parseInt(str); } catch (NumberFormatException ignored) { return defaultColor; }
     }
 
+    public void handlePlayerQuit(UUID playerUuid) {
+        if (playerUuid == null) return;
+        playerLastEventTime.remove(playerUuid);
+        playerLastAttackTime.remove(playerUuid);
+        for (TrainingDummy dummy : dummies.values()) {
+            dummy.removePlayerSession(playerUuid);
+        }
+    }
+
     public void cleanup() {
         shuttingDownOrReloading = true;
         if (tickerTaskHandle != null) { tickerTaskHandle.cancel(); tickerTaskHandle = null; }
         if (projectileTickerTaskHandle != null) { projectileTickerTaskHandle.cancel(); projectileTickerTaskHandle = null; }
         for (TrainingDummy dummy : dummies.values()) {
+            dummy.clearSessions();
             removeLiveEntities(dummy);
         }
         dummies.clear();

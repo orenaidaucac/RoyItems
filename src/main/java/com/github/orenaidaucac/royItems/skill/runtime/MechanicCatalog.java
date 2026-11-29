@@ -54,7 +54,8 @@ public final class MechanicCatalog {
             Map.entry("givemoney", "currencygive"),
             Map.entry("takemoney", "currencytake"),
             Map.entry("giveexp", "giveexperiencelevels"),
-            Map.entry("takeexp", "takeexperiencelevels")
+            Map.entry("takeexp", "takeexperiencelevels"),
+            Map.entry("mmskills", "mythicmobskills")
     );
 
     public static final Set<String> TIER_1 = Set.of(
@@ -66,7 +67,7 @@ public final class MechanicCatalog {
             "message", "sendactionmessage", "sendtitle", "sendtoast", "jsonmessage", "randommessage",
             "sound", "stopsound", "particle", "particleline", "particlering", "particlesphere", "particlebox",
             "smoke", "flames", "firework", "lightning", "fakelightning", "explosion", "fakeexplosion",
-            "skill", "randomskill", "delay", "cancelskill", "cancelevent", "wait",
+            "skill", "randomskill", "mythicmobskills", "delay", "cancelskill", "cancelevent", "wait",
             "setvariable", "variableadd", "variablesubtract", "variablemath", "variableunset"
     );
 

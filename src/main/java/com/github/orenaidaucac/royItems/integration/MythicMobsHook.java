@@ -1,15 +1,22 @@
 package com.github.orenaidaucac.royItems.integration;
 
+import com.github.orenaidaucac.royItems.RoyItems;
+import com.github.orenaidaucac.royItems.dummy.TrainingDummy;
 import com.github.orenaidaucac.royItems.stat.DefenseManager;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Method;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -53,7 +60,15 @@ public class MythicMobsHook {
     private Method isActiveMobMethod;
 
     private DefenseManager defenseManager;
+    private Plugin pluginRef;
     private boolean listenerRegistered = false;
+    private boolean reloadListenerRegistered = false;
+    private volatile boolean skillBridgeDisabled = false;
+
+    private final Map<String, Boolean> skillExistsCache = new ConcurrentHashMap<>();
+    private final Map<String, Long> rateLimitedWarnings = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> ACTIVE_CAST_DEPTH = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> RECENT_DUMMY_MYTHIC_HITS = new ConcurrentHashMap<>();
 
     // Reflection handles for MythicDamageEvent
     private Method getDamageMethod;
@@ -131,12 +146,148 @@ public class MythicMobsHook {
         return available;
     }
 
+    public boolean isSkillBridgeDisabled() {
+        return skillBridgeDisabled;
+    }
+
+    public static int getActiveCastDepth(UUID playerUuid) {
+        if (playerUuid == null) return 0;
+        return ACTIVE_CAST_DEPTH.getOrDefault(playerUuid, 0);
+    }
+
+    public static boolean consumeRecentDummyHit(UUID dummyEntityUuid) {
+        if (dummyEntityUuid == null) return false;
+        Long ts = RECENT_DUMMY_MYTHIC_HITS.remove(dummyEntityUuid);
+        return ts != null && (System.currentTimeMillis() - ts) <= 100L;
+    }
+
+    public void invalidateCache() {
+        skillExistsCache.clear();
+        rateLimitedWarnings.clear();
+    }
+
+    public void invalidateAndDisable() {
+        available = false;
+        invalidateCache();
+        ACTIVE_CAST_DEPTH.clear();
+        RECENT_DUMMY_MYTHIC_HITS.clear();
+    }
+
+    public boolean shouldWarnRateLimited(String key, long intervalMs) {
+        if (key == null) return false;
+        long now = System.currentTimeMillis();
+        Long prev = rateLimitedWarnings.get(key);
+        if (prev != null && (now - prev) < intervalMs) {
+            return false;
+        }
+        rateLimitedWarnings.put(key, now);
+        return true;
+    }
+
+    public boolean hasSkill(String skillId) {
+        if (!available || skillBridgeDisabled || skillId == null || skillId.isBlank()) return false;
+        String norm = skillId.trim();
+        Boolean cached = skillExistsCache.get(norm.toLowerCase(Locale.ROOT));
+        if (cached != null) return cached;
+        try {
+            boolean exists = MythicApiBridge.hasSkill(norm);
+            skillExistsCache.put(norm.toLowerCase(Locale.ROOT), exists);
+            return exists;
+        } catch (LinkageError e) {
+            skillBridgeDisabled = true;
+            if (pluginRef != null) {
+                pluginRef.getLogger().warning("[MythicMobsHook] Incompatible MythicMobs API version (" + e.getMessage() + "). Disabling mythicmobskills effect.");
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public boolean castMythicSkill(
+            Player caster,
+            String skillId,
+            Entity trigger,
+            Location origin,
+            Collection<Entity> eTargets,
+            Collection<Location> lTargets,
+            float power,
+            int royLevel,
+            int nextRecursionDepth
+    ) {
+        if (!available || skillBridgeDisabled || caster == null || skillId == null || skillId.isBlank()) return false;
+        UUID casterId = caster.getUniqueId();
+        Integer prevDepth = ACTIVE_CAST_DEPTH.put(casterId, nextRecursionDepth);
+        try {
+            return MythicApiBridge.castSkill(caster, skillId.trim(), trigger, origin, eTargets, lTargets, power, royLevel);
+        } catch (LinkageError e) {
+            skillBridgeDisabled = true;
+            if (pluginRef != null) {
+                pluginRef.getLogger().warning("[MythicMobsHook] MythicMobs version does not support required castSkill API (" + e.getMessage() + "). Disabling mythicmobskills effect.");
+            }
+            return false;
+        } catch (Throwable t) {
+            if (pluginRef != null && shouldWarnRateLimited("cast_err:" + skillId, 30_000L)) {
+                pluginRef.getLogger().warning("[MythicMobsHook] Failed to execute MythicMobs skill '" + skillId + "': " + t.getMessage());
+            }
+            return false;
+        } finally {
+            if (prevDepth == null) {
+                ACTIVE_CAST_DEPTH.remove(casterId);
+            } else {
+                ACTIVE_CAST_DEPTH.put(casterId, prevDepth);
+            }
+        }
+    }
+
     public boolean castSkill(Entity caster, String skillName) {
         if (!available || caster == null || skillName == null || castSkillMethod == null || apiHelper == null) return false;
         try {
             return (boolean) castSkillMethod.invoke(apiHelper, caster, skillName);
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    private static final class MythicApiBridge {
+        static boolean hasSkill(String skillId) {
+            return io.lumine.mythic.bukkit.MythicBukkit.inst().getSkillManager().getSkill(skillId).isPresent();
+        }
+
+        static boolean castSkill(
+                Player caster,
+                String skillId,
+                Entity trigger,
+                Location origin,
+                Collection<Entity> eTargets,
+                Collection<Location> lTargets,
+                float power,
+                int royLevel
+        ) {
+            io.lumine.mythic.bukkit.BukkitAPIHelper helper = io.lumine.mythic.bukkit.MythicBukkit.inst().getAPIHelper();
+            Entity safeTrigger = trigger != null ? trigger : caster;
+            Location safeOrigin = origin != null ? origin : caster.getLocation();
+            Collection<Entity> safeETargets = eTargets != null ? eTargets : List.of();
+            Collection<Location> safeLTargets = lTargets != null ? lTargets : List.of();
+            try {
+                return helper.castSkill(caster, skillId, safeTrigger, safeOrigin, safeETargets, safeLTargets, power,
+                        meta -> {
+                            try {
+                                meta.getVariables().putInt("royitems_level", royLevel);
+                            } catch (Throwable ignored) {}
+                        });
+            } catch (NoSuchMethodError fallbackTo7Arg) {
+                return helper.castSkill(caster, skillId, safeTrigger, safeOrigin, safeETargets, safeLTargets, power);
+            }
+        }
+
+        static void registerReloadListener(Plugin plugin, Runnable onReload) {
+            Bukkit.getPluginManager().registerEvents(new Listener() {
+                @org.bukkit.event.EventHandler
+                public void onMythicReload(io.lumine.mythic.bukkit.events.MythicReloadedEvent event) {
+                    onReload.run();
+                }
+            }, plugin);
         }
     }
 
@@ -191,8 +342,16 @@ public class MythicMobsHook {
      */
     @SuppressWarnings("unchecked")
     public void registerDamageListener(Plugin plugin, DefenseManager defenseManager) {
+        this.pluginRef = plugin;
         this.defenseManager = defenseManager;
-        if (!available || plugin == null || defenseManager == null || listenerRegistered) return;
+        if (!available || plugin == null || defenseManager == null) return;
+        if (!reloadListenerRegistered) {
+            try {
+                MythicApiBridge.registerReloadListener(plugin, this::invalidateCache);
+                reloadListenerRegistered = true;
+            } catch (Throwable ignored) {}
+        }
+        if (listenerRegistered) return;
 
         try {
             Class<? extends Event> mythicDamageEventClass =
@@ -294,9 +453,6 @@ public class MythicMobsHook {
             }
 
             Entity victim = extractBukkitEntity(targetObj);
-            if (!(victim instanceof Player player)) {
-                return; // Defense applies to players receiving damage
-            }
 
             // 2. Resolve Attacker / Caster
             Object casterObj = null;
@@ -311,6 +467,37 @@ public class MythicMobsHook {
                 } catch (Throwable ignored) {}
             }
             Entity attacker = extractBukkitEntity(casterObj);
+
+            // 2b. TrainingDummy integration: route MythicMobs damage onto Dummy cleanly without double-counting
+            if (victim != null && pluginRef instanceof RoyItems ri && ri.getDummyManager() != null) {
+                TrainingDummy dummy = ri.getDummyManager().getDummyByEntity(victim);
+                if (dummy != null) {
+                    double dummyRawDamage = 0.0;
+                    if (getDamageMethod != null) {
+                        try {
+                            dummyRawDamage = ((Number) getDamageMethod.invoke(rawEvent)).doubleValue();
+                        } catch (Throwable ignored) {}
+                    } else if (getDamageMetadataMethod != null && metadataGetAmountMethod != null) {
+                        try {
+                            Object meta = getDamageMetadataMethod.invoke(rawEvent);
+                            if (meta != null) dummyRawDamage = ((Number) metadataGetAmountMethod.invoke(meta)).doubleValue();
+                        } catch (Throwable ignored) {}
+                    }
+                    if (rawEvent instanceof Cancellable canc) {
+                        canc.setCancelled(true);
+                    }
+                    if (dummyRawDamage > 0.0) {
+                        Player casterPlayer = (attacker instanceof Player p) ? p : null;
+                        RECENT_DUMMY_MYTHIC_HITS.put(victim.getUniqueId(), System.currentTimeMillis());
+                        ri.getDummyManager().handleSkillDamage(casterPlayer, dummy, dummyRawDamage);
+                    }
+                    return;
+                }
+            }
+
+            if (!(victim instanceof Player player)) {
+                return; // Defense applies to players receiving damage
+            }
 
             boolean isPvP = (attacker instanceof Player);
             boolean isPvE = !isPvP;

@@ -300,6 +300,19 @@
 # - globalcooldown / setskillcooldown
 #     Applies global or per-caster cooldown to a skill ID. Params: skill (s), cooldown (cd, seconds, 5.0)
 #     Example: - setskillcooldown{s=flame_slash;cd=10} @Self
+# - mythicmobskills (alias: mmskills)
+#     [OPTIONAL SOFT-DEPENDENCY: MythicMobs 5.12.1+ / 5.14.0]
+#     Executes a MythicMobs metaskill with the player as caster, resolved targets/locations,
+#     trigger entity, power multiplier, and variable `royitems_level` in SkillMetadata.
+#     Params: skill (s, required), power (default 1.0). Runs safely on caster's region thread.
+#     If MythicMobs is not installed, this effect is disabled with a single startup warning.
+#     Example: - mythicmobskills{skill=RoyFireBolt;power="1 + #level# * 0.2"} @Target
+#     Example (alias): - mmskills{s=RoyFireBolt} @Target
+#     Sample MythicMobs skill (put in plugins/MythicMobs/Skills/roy_skills.yml):
+#       RoyFireBolt:
+#         Skills:
+#           - damage{a=10} @target
+#           - effect:particles{p=flame;a=20} @target
 #
 # --- [6.6] Variables, Items, Experience, Economy & Scoreboard ---
 # - setvariable (setvar) / variableadd (varadd) / variablesubtract (varsub) /
@@ -470,16 +483,27 @@
 #   - Functions (23): abs, ceil, floor, sqrt, cbrt, signum, exp, log, log2, log10,
 #     sin, cos, tan, asin, acos, atan, atan2, toradian, todegree, min, max, clamp, random
 # Runtime Formula Variables:
-#   - #level#, #itr# (<skill.var.itr>), #event_damage#, #caster_health#, #caster_max_health#,
-#     #target_health#, #target_max_health#, #distance#, plus numeric skill/caster/global vars.
+#   - #level#, #itr# (<skill.var.itr>), #damage# (#event_damage#), #health#, #max-health#,
+#     #self-health# (#caster_health#), #self-max-health# (#caster_max_health#),
+#     #target-health# (#target_health#), #target-max-health# (#target_max_health#),
+#     #distance#, plus numeric skill/caster/global vars.
+# Trigger Mapping for #damage#, #health#, #max-health#:
+#   - onAttack / onBowHit: #damage# = event damage (onBowHit=0); #health#/#max-health# = victim/target.
+#   - onDamaged: #damage# = incoming event damage (at EventPriority.HIGH); #health#/#max-health# = caster (self).
+#   - onKill / onKillPlayer: #damage# = 0; #health#/#max-health# = killed entity (0 if dead).
+#   - Non-damage triggers (onUse, onSwing, onTimer, onConsume, etc.): #damage# = 0; #health#/#max-health# = target (for onInteract) or caster.
+#   - If an earlier `modifydamage` effect in the same skill updates damage, #damage# updates dynamically for subsequent effects.
 # Message / String Placeholders:
-#   - #level#, #itr#, <skill.var.itr>, #caster# / #caster_name# / <caster.name>,
-#     #target# / #target_name# / <target.name>, #trigger# / <trigger.name>,
-#     <scope.var.name|default>, and PlaceholderAPI placeholders if installed.
+#   - #level#, #itr#, <skill.var.itr>, #damage#, #health#, #max-health#,
+#     #self-health#, #self-max-health#, #target-health#, #target-max-health#,
+#     #caster# / #caster_name# / <caster.name>, #target# / #target_name# / <target.name>,
+#     #trigger# / <trigger.name>, <scope.var.name|default>, and PlaceholderAPI if installed.
 # Lore Placeholders (lore-format/*.yml -> skill-format):
-#   - Use #skill-<id># (or %skill-<id>%) on a line in lore-format's `format:` list.
-#   - Inside `skill-format.default` or `skill-format.<skill_id>`:
+#   - Use #skills# (or %skills%) on its own line in lore-format's `format:` list to auto-render all item skills in declaration order.
+#   - (Deprecated) #skill-<id># (or %skill-<id>%) still works for manual placement.
+#   - Inside `skill-format.default` or `skill-format.custom.<skill_id>`:
 #     #level#, #name#, #description#, #chance#, #cooldown#, and #calc:<expr># (e.g. #calc:10 + #level# * 3#).
+#     (Runtime placeholders #damage#, #health#, #max-health# are NOT valid in static lore and fall back to 0.)
 #
 # ==============================================================================
 # 11. LIMITS & PERFORMANCE (config.yml -> custom-skills)
@@ -560,7 +584,7 @@
 #
 # --- Displaying in Lore (plugins/RoyItems/lore-format/default.yml) ---
 # # format:
-# #   - "#skill-thunder_cleave#"
+# #   - "#skills#"
 # # skill-format:
 # #   default:
 # #     - "&6✦ &e#name# &7(Lv.#level#)"

@@ -504,6 +504,20 @@ custom-skills:
     command: false
     world-modification: false
 
+# ==============================================================================
+# TRAINING DUMMY & DPS METER
+# Real-entity Training Dummies track isolated per-player combat sessions using a
+# sliding-window DPS formula:
+#   DPS = Sum(damage in last dps-window-seconds) / clamp(elapsed, dps-min-duration-seconds, dps-window-seconds)
+# - dps-min-duration-seconds prevents an unrealistically huge DPS on the first hit.
+# - dps-window-seconds controls how fast DPS decays when attacks slow down or stop.
+# - session-reset-delay-seconds resets the player's session to idle after inactivity.
+# ==============================================================================
+training-dummy:
+  dps-window-seconds: 5.0
+  dps-min-duration-seconds: 1.0
+  session-reset-delay-seconds: 5
+
 
 
 

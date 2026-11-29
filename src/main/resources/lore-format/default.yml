@@ -1,7 +1,14 @@
+# ==============================================================================
+# RoyItems Lore Format (see lore-format/_example.yml for full placeholder wiki)
+# Place "#skills#" on its own line inside format: to automatically display all
+# skills on the item in declaration order using skill-format: below.
+# ==============================================================================
 format:
   - "&7Type: &f#type#"
   - "#bar#"
   - "#stats#"
+  - "#bar#"
+  - "#skills#"
   - "#bar#"
   - "#enchantments#"
   - "#sockets#"
@@ -19,3 +26,11 @@ stat-format:
   percentage-negative: "&7#name#: &c-#value#%"
 
 bar: "&8&m------------------------"
+
+# Custom Skill formatting (#name#, #level#, #chance#, #cooldown#, #description#, #calc:<expr>#)
+# Per-skill overrides go under skill-format.custom.<skill_id> (see _example.yml)
+skill-format:
+  default:
+    - "&6✦ &e#name# &7(Lv.#level#)"
+    - "&7  #description#"
+    - "&7  &8Chance: &f#chance#% &8| &8CD: &f#cooldown#s"

@@ -266,7 +266,7 @@ Create item-bound RPG skills inside `plugins/RoyItems/custom-skills/` (supports 
 
 * **Auto-Maintained Reference (`_example-skill.yml`):** Automatically verified and regenerated on startup and `/ri reload` with the full list of supported triggers, mechanics, conditions, targeters, placeholders, and examples.
 * **Rich Syntax & Mechanics:** Combine triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR{r=...}`, `@Origin`), and `#level#` math formulas.
-* **Dynamic Lore Integration:** Attach skills under `skills: { <skill_id>: <level> }` in item YAML and display them cleanly using `#skill-<id>#` and `skill-format` templates.
+* **Dynamic Lore Integration:** Attach skills under `skills: { <skill_id>: <level> }` in item YAML and display them cleanly using `#skills#` and `skill-format` templates.
 
 ```yaml
 # plugins/RoyItems/custom-skills/starter_skills.yml
@@ -429,7 +429,7 @@ RoyItems features verified soft hooks with 20 official plugins:
 * [ProtocolLib](https://github.com/dmulloy2/ProtocolLib) — Alternative protocol layer for damage heart particle suppression.
 
 ### ⚔️ RPG, Combat & Enchantments
-* [MythicMobs](https://modrinth.com/plugin/mythicmobs) — Cast Mythic skills from items and mitigate skill damage via Defense.
+* [MythicMobs](https://modrinth.com/plugin/mythicmobs) — Cast Mythic skills from items (`mythicmobskills` / `mmskills`) and mitigate skill damage via Defense (MythicMobs 5.12.1+ / 5.14.0).
 * [MMOCore](https://www.spigotmc.org/resources/mmocore.70575/) — Level/Class requirements and unified Mana pool scaling.
 * [AuraSkills](https://modrinth.com/plugin/auraskills) — Stat scaling, skill level requirements, and mana integration.
 * [EcoEnchants](https://hub.auxilor.io/wiki/ecoenchants/ecoenchants) — Dynamic recognition and custom lore rendering of EcoEnchants.

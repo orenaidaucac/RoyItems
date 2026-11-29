@@ -69,7 +69,7 @@ Every custom item is assigned a functional type governing where it can be equipp
 
 ### 7. ⚡ Standalone Custom Skills Engine
 * **Zero MythicMobs Required:** Define custom RPG item skills in `plugins/RoyItems/custom-skills/` (supports unlimited nested subfolders) with an auto-maintained `_example-skill.yml` reference generated on startup and `/ri reload`.
-* **Triggers, Mechanics, Conditions & Targeters:** Combine item triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR`, `@Origin`), `#level#` math formulas, and `#skill-<id>#` dynamic lore placeholders.
+* **Triggers, Mechanics, Conditions & Targeters:** Combine item triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, `mythicmobskills`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR`, `@Origin`), `#level#` / `#damage#` / `#health#` math formulas, and `#skills#` dynamic lore placeholders.
 
 ---
 
@@ -662,7 +662,7 @@ RoyItems runs completely **standalone with ZERO required dependencies**. When an
 * **PlaceholderAPI:** [Official Downloads](https://placeholderapi.com/downloads/?utm_source=chatgpt.com) — Universal placeholder parsing in lore, voucher commands, and `%royitems_<stat>%`.
 
 ### 3. ⚔️ RPG, Skills & Combat Engines
-* **MythicMobs:** [MythicCraft Official](https://mythiccraft.io/index.php?resources%2Fmythicmobs.1%2F=&utm_source=chatgpt.com) — Intercepts Mythic skill mechanic damage with MMORPG defense mitigation.
+* **MythicMobs:** [MythicCraft Official](https://mythiccraft.io/index.php?resources%2Fmythicmobs.1%2F=&utm_source=chatgpt.com) — Execute MythicMobs skills from RoyItems (`mythicmobskills` / `mmskills`) and intercept Mythic skill damage with MMORPG defense mitigation (MythicMobs 5.12.1+ / 5.14.0).
 * **MMOCore:** [SpigotMC Official](https://www.spigotmc.org/resources/mmocore.70575/?utm_source=chatgpt.com) — Player level, class requirements, and combat stat formulas.
 * **AuraSkills:** [Modrinth Official](https://modrinth.com/plugin/auraskills?utm_source=chatgpt.com) — Skill level requirements and RPG attribute stat synchronization.
 * **EcoEnchants:** [GitHub Official Releases](https://github.com/Auxilor/EcoEnchants/releases?utm_source=chatgpt.com) — Resolves EcoEnchants custom enchantments inside `#enchantments#` lore.

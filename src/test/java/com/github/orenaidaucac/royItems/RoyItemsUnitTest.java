@@ -6472,4 +6472,84 @@ class RoyItemsUnitTest {
         // Allowed again after 30s backoff expires
         assertTrue(dummy.tryAcquireHealSlot(t0 + 31_000L, 3, 10_000L, 30_000L));
     }
+
+    @Test
+    @DisplayName("Dummy: Sliding-Window DPS, Multi-Player Isolation, Decay, and Reset")
+    void testDummySlidingWindowAndPerPlayerIsolation() {
+        org.bukkit.Location loc = new org.bukkit.Location(null, 0, 64, 0);
+        TrainingDummy dummy = new TrainingDummy("dps_window", loc, "ZOMBIE", org.bukkit.entity.EntityType.ZOMBIE);
+        dummy.setDpsWindowSeconds(5.0);
+        dummy.setDpsMinDurationSeconds(1.0);
+        dummy.setSessionResetDelaySeconds(5);
+
+        UUID playerA = UUID.randomUUID();
+        UUID playerB = UUID.randomUUID();
+        long t0 = 1_000_000L;
+
+        // 1. Single hit: minDuration=1.0 prevents absurd spike -> 100 / 1.0 = 100.0
+        dummy.recordHit(playerA, 100.0, false, t0);
+        assertEquals(100.0, dummy.getPlayerSession(playerA).getDps(), 0.001);
+        assertEquals(1, dummy.getPlayerSession(playerA).getHitCount());
+
+        // 2. Rapid burst (repeat/multi-hit skill): 3 more hits of 50 dmg at +100ms, +200ms, +300ms
+        dummy.recordHit(playerA, 50.0, false, t0 + 100);
+        dummy.recordHit(playerA, 50.0, true, t0 + 200);
+        dummy.recordHit(playerA, 50.0, false, t0 + 300);
+        assertEquals(250.0, dummy.getPlayerSession(playerA).getTotalDamage(), 0.001);
+        assertEquals(4, dummy.getPlayerSession(playerA).getHitCount());
+        assertEquals(250.0, dummy.getPlayerSession(playerA).getDps(), 0.001);
+
+        // 3. Second player hits the SAME dummy: isolated session, zero cross-contamination
+        dummy.recordHit(playerB, 40.0, false, t0 + 400);
+        assertEquals(40.0, dummy.getPlayerSession(playerB).getTotalDamage(), 0.001);
+        assertEquals(1, dummy.getPlayerSession(playerB).getHitCount());
+        assertEquals(40.0, dummy.getPlayerSession(playerB).getDps(), 0.001);
+        assertEquals(250.0, dummy.getPlayerSession(playerA).getTotalDamage(), 0.001);
+        assertEquals(4, dummy.getPlayerSession(playerA).getHitCount());
+
+        // 4. PlayerA continues hitting at t0 + 5100ms (first 100 dmg hit at t0 falls out of 5.0s window!)
+        dummy.recordHit(playerA, 50.0, false, t0 + 5100);
+        // Window now holds: 50 (t0+100) + 50 (t0+200) + 50 (t0+300) + 50 (t0+5100) = 200.0 over 5.0s = 40.0 DPS
+        assertEquals(200.0 / 5.0, dummy.getPlayerSession(playerA).getDps(), 0.001);
+
+        // 5. Inactivity past resetDelay (5s) -> session expires and clears cleanly
+        assertTrue(dummy.checkSessionExpiration(t0 + 11_000L));
+        assertNull(dummy.getPlayerSession(playerA));
+        assertNull(dummy.getPlayerSession(playerB));
+        assertEquals(0.0, dummy.getDps(), 0.001);
+        assertEquals(0, dummy.getHitCount());
+    }
+
+    @Test
+    @DisplayName("LoreFormat & Skill-Format: Copy Constructor, YAML Defaults, Multi-Skill Order & Fallback")
+    void testLoreFormatSkillFormatAndDefaults() throws Exception {
+        // 1. Verify bundled lore-format/*.yml files parse cleanly as YAML
+        for (String name : List.of("default.yml", "weapon.yml", "armor.yml", "_example.yml")) {
+            try (java.io.InputStream is = getClass().getClassLoader().getResourceAsStream("lore-format/" + name)) {
+                assertNotNull(is, "Missing resource lore-format/" + name);
+                org.bukkit.configuration.file.YamlConfiguration cfg = new org.bukkit.configuration.file.YamlConfiguration();
+                cfg.loadFromString(new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                if (!name.equals("_example.yml")) {
+                    assertTrue(cfg.isList("format"), name + " must have format list");
+                    assertTrue(cfg.isConfigurationSection("skill-format"), name + " must have skill-format section");
+                }
+            }
+        }
+
+        // 2. Verify LoreFormat.fromConfig parses skill-format.default, custom.<id>, and copy constructor preserves them
+        org.bukkit.configuration.file.YamlConfiguration customCfg = new org.bukkit.configuration.file.YamlConfiguration();
+        customCfg.set("format", List.of("#skill-ember_strike#", "#bar#", "#skill-frost_nova#"));
+        customCfg.set("skill-format.default", List.of("&6✦ &e#name# &7(Lv.#level#)", "&7  #description#"));
+        customCfg.set("skill-format.custom.ember_strike", List.of("&c🔥 #name# Lv.#level# (#calc:5 + #level# * 3# dmg)"));
+        LoreFormat parsed = LoreFormat.fromConfig("custom_test", customCfg);
+
+        assertEquals(1, parsed.getSkillFormatLines("ember_strike").size());
+        assertTrue(parsed.getSkillFormatLines("ember_strike").get(0).contains("#calc:5 + #level# * 3#"));
+        // Missing custom override falls back to skill-format.default
+        assertEquals(2, parsed.getSkillFormatLines("unknown_skill").size());
+
+        LoreFormat copied = new LoreFormat(parsed);
+        assertEquals(parsed.getSkillFormatLines("ember_strike"), copied.getSkillFormatLines("ember_strike"));
+        assertEquals(parsed.getSkillFormatLines("unknown_skill"), copied.getSkillFormatLines("unknown_skill"));
+    }
 }

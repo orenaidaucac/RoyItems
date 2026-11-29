@@ -10,7 +10,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.event.entity.EntityDamageEvent;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -23,13 +26,15 @@ import java.util.regex.Pattern;
 public final class SkillExecutionContext {
 
     private static final Pattern VAR_PLACEHOLDER = Pattern.compile("<([a-zA-Z]+)\\.var\\.([a-zA-Z0-9_.-]+)(?:\\|([^>]*))?>");
+    private static final ThreadLocal<DecimalFormat> NUMBER_FORMAT =
+            ThreadLocal.withInitial(() -> new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US)));
 
     private final Player caster;
     private final int level;
     private final Entity triggerEntity;
     private final Entity primaryTarget;
     private final Location origin;
-    private final double eventDamage;
+    private double eventDamage;
     private final Event sourceEvent;
     private double powerMultiplier;
     private final int recursionDepth;
@@ -69,6 +74,13 @@ public final class SkillExecutionContext {
     public Entity getPrimaryTarget() { return primaryTarget; }
     public Location getOrigin() { return origin != null ? origin.clone() : null; }
     public double getEventDamage() { return eventDamage; }
+    public void setEventDamage(double eventDamage) { this.eventDamage = Math.max(0.0, eventDamage); }
+    public double getEffectiveEventDamage() {
+        if (sourceEvent instanceof EntityDamageEvent ede) {
+            return Math.max(0.0, ede.getDamage());
+        }
+        return Math.max(0.0, eventDamage);
+    }
     public Event getSourceEvent() { return sourceEvent; }
     public double getPowerMultiplier() { return powerMultiplier; }
     public void setPowerMultiplier(double powerMultiplier) { this.powerMultiplier = powerMultiplier; }
@@ -97,11 +109,13 @@ public final class SkillExecutionContext {
             return switch (name) {
                 case "level" -> level;
                 case "itr", "skill_var_itr" -> iteration;
-                case "event_damage" -> eventDamage;
-                case "caster_health" -> caster != null ? caster.getHealth() : 0.0;
-                case "caster_max_health" -> getMaxHealth(caster);
-                case "target_health" -> (currentTarget instanceof LivingEntity le) ? le.getHealth() : 0.0;
-                case "target_max_health" -> (currentTarget instanceof LivingEntity le) ? getMaxHealth(le) : 0.0;
+                case "damage", "event_damage" -> getEffectiveEventDamage();
+                case "health" -> safeHealth(resolveHealthEntity(currentTarget));
+                case "max_health" -> safeMaxHealth(resolveHealthEntity(currentTarget));
+                case "self_health", "caster_health" -> safeHealth(caster);
+                case "self_max_health", "caster_max_health" -> safeMaxHealth(caster);
+                case "target_health" -> safeHealth(resolveTargetEntity(currentTarget));
+                case "target_max_health" -> safeMaxHealth(resolveTargetEntity(currentTarget));
                 case "distance" -> (caster != null && currentTarget != null
                         && caster.getWorld().equals(currentTarget.getWorld()))
                         ? caster.getLocation().distance(currentTarget.getLocation())
@@ -121,6 +135,38 @@ public final class SkillExecutionContext {
         };
     }
 
+    private Entity resolveTargetEntity(Entity currentTarget) {
+        if (currentTarget instanceof LivingEntity) return currentTarget;
+        if (primaryTarget instanceof LivingEntity) return primaryTarget;
+        return null;
+    }
+
+    private Entity resolveHealthEntity(Entity currentTarget) {
+        // If triggered by onDamaged (caster is the victim of EntityDamageEvent), #health#/#max-health# refer to caster
+        if (sourceEvent instanceof EntityDamageEvent ede && caster != null && caster.equals(ede.getEntity())) {
+            return caster;
+        }
+        if (currentTarget instanceof LivingEntity) return currentTarget;
+        if (primaryTarget instanceof LivingEntity) return primaryTarget;
+        return caster;
+    }
+
+    private static double safeHealth(Entity entity) {
+        if (!(entity instanceof LivingEntity le)) return 0.0;
+        if (le.isDead()) return 0.0;
+        return Math.max(0.0, le.getHealth());
+    }
+
+    private static double safeMaxHealth(Entity entity) {
+        if (!(entity instanceof LivingEntity le)) return 0.0;
+        return getMaxHealth(le);
+    }
+
+    private static String formatNumber(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return "0";
+        return NUMBER_FORMAT.get().format(value);
+    }
+
     public String resolvePlaceholders(String input, Entity currentTarget, SkillVariableStore store) {
         if (input == null || input.isEmpty()) return "";
         String out = input
@@ -135,6 +181,30 @@ public final class SkillExecutionContext {
                 .replace("<target.name>", currentTarget != null ? currentTarget.getName() : "")
                 .replace("#trigger#", triggerEntity != null ? triggerEntity.getName() : "")
                 .replace("<trigger.name>", triggerEntity != null ? triggerEntity.getName() : "");
+
+        if (out.indexOf('#') >= 0) {
+            if (out.contains("#damage#")) {
+                out = out.replace("#damage#", formatNumber(getEffectiveEventDamage()));
+            }
+            if (out.contains("#health#")) {
+                out = out.replace("#health#", formatNumber(safeHealth(resolveHealthEntity(currentTarget))));
+            }
+            if (out.contains("#max-health#")) {
+                out = out.replace("#max-health#", formatNumber(safeMaxHealth(resolveHealthEntity(currentTarget))));
+            }
+            if (out.contains("#self-health#")) {
+                out = out.replace("#self-health#", formatNumber(safeHealth(caster)));
+            }
+            if (out.contains("#self-max-health#")) {
+                out = out.replace("#self-max-health#", formatNumber(safeMaxHealth(caster)));
+            }
+            if (out.contains("#target-health#")) {
+                out = out.replace("#target-health#", formatNumber(safeHealth(resolveTargetEntity(currentTarget))));
+            }
+            if (out.contains("#target-max-health#")) {
+                out = out.replace("#target-max-health#", formatNumber(safeMaxHealth(resolveTargetEntity(currentTarget))));
+            }
+        }
 
         Matcher m = VAR_PLACEHOLDER.matcher(out);
         if (m.find()) {

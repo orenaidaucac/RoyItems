@@ -1,6 +1,7 @@
 package com.github.orenaidaucac.royItems.skill.model;
 
 import com.github.orenaidaucac.royItems.skill.math.CompiledExpression;
+import com.github.orenaidaucac.royItems.skill.runtime.SkillExecutionContext;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -28,6 +29,13 @@ public record SkillDefinition(
     public double evaluateChance(double level) {
         if (chancesExpr == null) return 100.0;
         double v = chancesExpr.evaluate(level);
+        return Math.max(0.0, Math.min(100.0, v));
+    }
+
+    public double evaluateChance(SkillExecutionContext ctx) {
+        if (chancesExpr == null) return 100.0;
+        if (ctx == null) return evaluateChance(1.0);
+        double v = chancesExpr.evaluate(ctx.mathLookup(ctx.getPrimaryTarget(), null));
         return Math.max(0.0, Math.min(100.0, v));
     }
 

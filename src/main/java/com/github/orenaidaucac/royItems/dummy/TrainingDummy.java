@@ -7,10 +7,14 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.EntityType;
 import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Represents a real-entity Training Dummy with tracked DPS, Total Damage,
@@ -36,6 +40,8 @@ public class TrainingDummy {
     private double lookRange = 12.0;
     private double trackingRange = 48.0;
     private int sessionResetDelaySeconds = 5;
+    private double dpsWindowSeconds = 5.0;
+    private double dpsMinDurationSeconds = 1.0;
 
     // Hologram settings
     private boolean hologramEnabled = true;
@@ -47,7 +53,35 @@ public class TrainingDummy {
     private List<String> activeLines = new ArrayList<>();
     private String critIndicator = " <gold>★CRIT!</gold>";
 
-    // Combat tracking metrics
+    // Per-player isolated combat tracking sessions
+    public static final UUID ANONYMOUS_ATTACKER_UUID = new UUID(0L, 0L);
+
+    public record HitSample(long timestampMs, double damage) {}
+
+    public static final class PlayerCombatSession {
+        private final Deque<HitSample> samples = new ArrayDeque<>();
+        private long sessionStartTime = 0L;
+        private long lastHitTime = 0L;
+        private double totalDamage = 0.0;
+        private double lastDamage = 0.0;
+        private boolean lastCrit = false;
+        private int hitCount = 0;
+        private double dps = 0.0;
+        private boolean active = false;
+
+        public double getTotalDamage() { return totalDamage; }
+        public double getLastDamage() { return lastDamage; }
+        public boolean isLastCrit() { return lastCrit; }
+        public int getHitCount() { return hitCount; }
+        public double getDps() { return dps; }
+        public long getLastHitTime() { return lastHitTime; }
+        public boolean isActive() { return active; }
+    }
+
+    private final Map<UUID, PlayerCombatSession> playerSessions = new ConcurrentHashMap<>();
+    private volatile UUID lastAttackerUuid = null;
+
+    // Summary metrics (reflects most recent active attacker for shared hologram display)
     private double totalDamage = 0.0;
     private double lastDamage = 0.0;
     private boolean lastCrit = false;
@@ -292,54 +326,155 @@ public class TrainingDummy {
         return lastHitTime;
     }
 
+    public double getDpsWindowSeconds() {
+        return dpsWindowSeconds;
+    }
+
+    public void setDpsWindowSeconds(double dpsWindowSeconds) {
+        this.dpsWindowSeconds = Math.max(0.5, dpsWindowSeconds);
+    }
+
+    public double getDpsMinDurationSeconds() {
+        return dpsMinDurationSeconds;
+    }
+
+    public void setDpsMinDurationSeconds(double dpsMinDurationSeconds) {
+        this.dpsMinDurationSeconds = Math.max(0.1, dpsMinDurationSeconds);
+    }
+
+    public PlayerCombatSession getPlayerSession(UUID playerUuid) {
+        if (playerUuid == null) return null;
+        return playerSessions.get(playerUuid);
+    }
+
+    public synchronized void removePlayerSession(UUID playerUuid) {
+        if (playerUuid == null) return;
+        playerSessions.remove(playerUuid);
+        if (playerUuid.equals(lastAttackerUuid)) {
+            lastAttackerUuid = null;
+        }
+    }
+
+    public synchronized void clearSessions() {
+        playerSessions.clear();
+        lastAttackerUuid = null;
+        wasActiveBefore = false;
+        totalDamage = 0.0;
+        lastDamage = 0.0;
+        lastCrit = false;
+        hitCount = 0;
+        dps = 0.0;
+        sessionStartTime = 0L;
+        lastHitTime = 0L;
+    }
+
     public boolean isSessionActive() {
+        return isSessionActive(System.currentTimeMillis());
+    }
+
+    public boolean isSessionActive(long nowMs) {
         if (hitCount == 0) return false;
-        long now = System.currentTimeMillis();
         long resetDelayMillis = Math.max(1, sessionResetDelaySeconds) * 1000L;
-        return (now - lastHitTime <= resetDelayMillis);
+        return (nowMs - lastHitTime <= resetDelayMillis);
     }
 
     /**
-     * Checks if the session just expired since the last tick check.
-     * Used by the ticker to update hologram back to idle lines.
+     * Checks if the session expired or if sliding-window DPS decayed since the last tick check.
+     * Used by the ticker to update hologram lines and transition back to idle lines.
      */
     public synchronized boolean checkSessionExpiration() {
-        boolean active = isSessionActive();
+        return checkSessionExpiration(System.currentTimeMillis());
+    }
+
+    public synchronized boolean checkSessionExpiration(long nowMs) {
+        long resetDelayMillis = Math.max(1, sessionResetDelaySeconds) * 1000L;
+        long windowMillis = Math.max(500L, Math.round(dpsWindowSeconds * 1000.0));
+
+        // Clean up expired per-player sessions to prevent memory retention
+        playerSessions.entrySet().removeIf(entry -> (nowMs - entry.getValue().lastHitTime) > resetDelayMillis);
+
+        boolean active = isSessionActive(nowMs);
         if (!active && wasActiveBefore) {
             wasActiveBefore = false;
-            // Clean up session metrics when returning to idle
             totalDamage = 0.0;
             lastDamage = 0.0;
+            lastCrit = false;
             hitCount = 0;
             dps = 0.0;
+            lastAttackerUuid = null;
             return true; // Transitioned from active to idle
+        }
+
+        // Refresh sliding-window decay for the currently displayed attacker
+        if (active && lastAttackerUuid != null) {
+            PlayerCombatSession current = playerSessions.get(lastAttackerUuid);
+            if (current != null) {
+                double prevDps = dps;
+                recomputeSessionDps(current, nowMs, windowMillis);
+                dps = current.dps;
+                return Math.abs(prevDps - dps) >= 0.05;
+            }
         }
         return false;
     }
 
     /**
-     * Records damage dealt to the dummy, computing DPS across active hits.
+     * Records damage dealt to the dummy for a specific attacker, computing sliding-window DPS.
      */
     public synchronized void recordHit(double damage, boolean isCrit) {
-        long now = System.currentTimeMillis();
-        long resetDelayMillis = Math.max(1, sessionResetDelaySeconds) * 1000L;
+        recordHit(ANONYMOUS_ATTACKER_UUID, damage, isCrit, System.currentTimeMillis());
+    }
 
-        if (now - lastHitTime > resetDelayMillis) {
-            sessionStartTime = now;
-            totalDamage = damage;
-            hitCount = 1;
-            dps = damage;
-        } else {
-            totalDamage += damage;
-            hitCount++;
-            double combatDurationSec = Math.max(0.5, (now - sessionStartTime) / 1000.0);
-            dps = totalDamage / combatDurationSec;
+    public synchronized void recordHit(UUID attackerUuid, double damage, boolean isCrit) {
+        recordHit(attackerUuid, damage, isCrit, System.currentTimeMillis());
+    }
+
+    public synchronized void recordHit(UUID attackerUuid, double damage, boolean isCrit, long nowMs) {
+        if (Double.isNaN(damage) || Double.isInfinite(damage) || damage < 0.0) return;
+
+        UUID key = attackerUuid != null ? attackerUuid : ANONYMOUS_ATTACKER_UUID;
+        long resetDelayMillis = Math.max(1, sessionResetDelaySeconds) * 1000L;
+        long windowMillis = Math.max(500L, Math.round(dpsWindowSeconds * 1000.0));
+
+        PlayerCombatSession s = playerSessions.computeIfAbsent(key, k -> new PlayerCombatSession());
+        if (!s.active || (nowMs - s.lastHitTime) > resetDelayMillis) {
+            s.samples.clear();
+            s.sessionStartTime = nowMs;
+            s.totalDamage = 0.0;
+            s.hitCount = 0;
+            s.active = true;
         }
 
-        lastDamage = damage;
-        lastCrit = isCrit;
-        lastHitTime = now;
-        wasActiveBefore = true;
+        s.samples.addLast(new HitSample(nowMs, damage));
+        s.totalDamage += damage;
+        s.hitCount++;
+        s.lastDamage = damage;
+        s.lastCrit = isCrit;
+        s.lastHitTime = nowMs;
+        recomputeSessionDps(s, nowMs, windowMillis);
+
+        this.lastAttackerUuid = key;
+        this.totalDamage = s.totalDamage;
+        this.lastDamage = s.lastDamage;
+        this.lastCrit = s.lastCrit;
+        this.hitCount = s.hitCount;
+        this.sessionStartTime = s.sessionStartTime;
+        this.lastHitTime = s.lastHitTime;
+        this.dps = s.dps;
+        this.wasActiveBefore = true;
+    }
+
+    private void recomputeSessionDps(PlayerCombatSession s, long nowMs, long windowMillis) {
+        while (!s.samples.isEmpty() && (nowMs - s.samples.peekFirst().timestampMs()) > windowMillis) {
+            s.samples.pollFirst();
+        }
+        double windowDamage = 0.0;
+        for (HitSample sample : s.samples) {
+            windowDamage += sample.damage();
+        }
+        double elapsedSec = Math.max(dpsMinDurationSeconds, (nowMs - s.sessionStartTime) / 1000.0);
+        elapsedSec = Math.min(dpsWindowSeconds, elapsedSec);
+        s.dps = elapsedSec > 0.0 ? (windowDamage / elapsedSec) : 0.0;
     }
 
     /**

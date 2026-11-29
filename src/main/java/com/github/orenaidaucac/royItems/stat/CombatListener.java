@@ -1,5 +1,6 @@
 package com.github.orenaidaucac.royItems.stat;
 
+import com.github.orenaidaucac.royItems.dummy.DummyManager;
 import com.github.orenaidaucac.royItems.integration.MythicMobsHook;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -9,6 +10,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+
+import java.util.function.Supplier;
 
 /**
  * Handles real-time combat calculations: attack damage, arrow damage, critical hits,
@@ -22,21 +25,34 @@ public class CombatListener implements Listener {
     private final StatManager statManager;
     private final DefenseManager defenseManager;
     private final MythicMobsHook mythicMobsHook;
+    private final Supplier<DummyManager> dummyManagerSupplier;
 
     public CombatListener(StatManager statManager, DefenseManager defenseManager) {
-        this(statManager, defenseManager, null);
+        this(statManager, defenseManager, null, null);
     }
 
     public CombatListener(StatManager statManager, DefenseManager defenseManager, MythicMobsHook mythicMobsHook) {
+        this(statManager, defenseManager, mythicMobsHook, null);
+    }
+
+    public CombatListener(StatManager statManager, DefenseManager defenseManager, MythicMobsHook mythicMobsHook,
+                          Supplier<DummyManager> dummyManagerSupplier) {
         this.statManager = statManager;
         this.defenseManager = defenseManager;
         this.mythicMobsHook = mythicMobsHook;
+        this.dummyManagerSupplier = dummyManagerSupplier;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCombat(EntityDamageByEntityEvent event) {
         Entity damagerEntity = event.getDamager();
         Entity victimEntity = event.getEntity();
+
+        // Training Dummies are handled exclusively by DummyProtectionListener / DummyManager
+        DummyManager dm = dummyManagerSupplier != null ? dummyManagerSupplier.get() : null;
+        if (dm != null && dm.getDummyByEntity(victimEntity) != null) {
+            return;
+        }
 
         Player attackerPlayer = null;
         boolean isArrow = false;

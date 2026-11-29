@@ -214,6 +214,11 @@ public class IntegrationManager implements Listener {
                 ri.getCraftingStationManager().unregisterPhoenixNpcsListener();
             }
             logger.info("PhoenixNPCs disabled. Interaction listener unlinked.");
+        } else if (name.equalsIgnoreCase("MythicMobs")) {
+            if (mythicMobsHook != null) {
+                mythicMobsHook.invalidateAndDisable();
+            }
+            logger.info("MythicMobs disabled. MythicMobs skill hook unlinked.");
         }
     }
 
@@ -226,6 +231,7 @@ public class IntegrationManager implements Listener {
         if (ecoEnchantsHook != null) ecoEnchantsHook.setup();
         if (advancedOreGenHook != null) advancedOreGenHook.setup();
         if (mythicMobsHook != null) {
+            mythicMobsHook.invalidateCache();
             if (mythicMobsHook.setup() && defenseManager != null && !mythicMobsHook.isListenerRegistered()) {
                 mythicMobsHook.registerDamageListener(plugin, defenseManager);
             }
