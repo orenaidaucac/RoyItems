@@ -1,5 +1,32 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.14] - 2026-11-30
+
+### 🌟 Highlights
+* **Dynamic Combat Placeholders (`#damage#`, `#health#`, `#max-health#`):** Use live damage and health values directly inside your Custom Skills formulas, conditions, chances, and messages.
+* **Automatic `#skills#` Lore Tag:** Replace manual per-skill lore tags with a single `#skills#` placeholder that lists every skill on an item automatically.
+* **MythicMobs Skill Integration (`mythicmobskills` / `mmskills`):** Trigger MythicMobs skills straight from RoyItems skills with zero required dependencies.
+* **Accurate Skill DPS on Training Dummies:** Fixed Training Dummy DPS tracking for Custom Skills and separated DPS sessions per player.
+
+### ✨ Added
+* **New Custom Skills Placeholders:**
+  * Added `#damage#`, `#health#`, and `#max-health#` (plus explicit `#self-health#`, `#self-max-health#`, `#target-health#`, and `#target-max-health#`) for use in skill effects, math formulas, `chances`, conditions, and messages.
+  * Automatically adapts to the trigger (damage dealt & target health when attacking, incoming damage & your own health when taking damage, `0` on non-damage triggers) and updates immediately if an earlier `modifydamage` effect changes damage.
+* **Automatic `#skills#` Lore Placeholder:**
+  * Place `#skills#` on its own line in your `lore-format` file to automatically render all skills attached to an item in the exact order listed under `skills:`, with full support for multi-line skill descriptions.
+  * Automatically hides the line when an item has no skills, stays compatible with older `#skill-<id>#` tags without duplicating skills, and includes updated setup guides in `lore-format/_example.yml`, default `lore-format` files, and `custom-skills/_example-skill.yml`.
+* **MythicMobs Skill Support (`mythicmobskills` / `mmskills`):**
+  * Call MythicMobs skills from RoyItems using `- mythicmobskills{skill=<id>}` or `- mmskills{s=<id>}` (with optional `power`, targeters, and automatic skill level forwarding via `royitems_level`).
+  * **Optional Soft-Dependency:** Requires **MythicMobs 5.12.1+ / 5.14.0** if used; if MythicMobs is not installed, this effect is safely disabled with a single startup warning while all other skill effects continue working normally.
+  * Automatically refreshes when MythicMobs reloads, prevents infinite loops between RoyItems and MythicMobs, and records MythicMobs skill damage on Training Dummies.
+
+### 🚀 Improved & Fixed
+* **Training Dummy DPS for Custom Skills & Multi-Player Isolation:**
+  * Fixed Custom Skills damage being ignored or replaced by a melee hit on Training Dummies—ranged skills, rapid `repeat` hits, AoE, projectiles, lightning, explosions, `modifydamage`, and MythicMobs skills are now recorded accurately.
+  * Upgraded DPS calculation to a per-player sliding window (configurable in `config.yml` under `training-dummy`: `dps-window-seconds`, `dps-min-duration-seconds`, and `session-reset-delay-seconds`) so first hits do not spike unrealistically, multiple players hitting the same Dummy never mix stats, and DPS decays/resets cleanly when combat stops.
+
+---
+
 ## [2026.1.13] - 2026-11-29
 
 ### 🌟 Highlights
