@@ -107,6 +107,22 @@ public class LoreFormat {
         for (Map.Entry<String, List<String>> e : other.customSkillFormats.entrySet()) {
             this.customSkillFormats.put(e.getKey(), new ArrayList<>(e.getValue()));
         }
+        this.expirationActive = other.expirationActive;
+        this.expirationExpired = other.expirationExpired;
+        this.expirationPermanent = other.expirationPermanent;
+        this.expirationUnitDay = other.expirationUnitDay;
+        this.expirationUnitDays = other.expirationUnitDays;
+        this.expirationUnitHour = other.expirationUnitHour;
+        this.expirationUnitHours = other.expirationUnitHours;
+        this.expirationUnitMinute = other.expirationUnitMinute;
+        this.expirationUnitMinutes = other.expirationUnitMinutes;
+        this.expirationUnitSecond = other.expirationUnitSecond;
+        this.expirationUnitSeconds = other.expirationUnitSeconds;
+        this.expirationUnitSeparator = other.expirationUnitSeparator;
+        this.expirationMaxUnits = other.expirationMaxUnits;
+        this.expirationShowZeroUnits = other.expirationShowZeroUnits;
+        this.expirationDateFormat = other.expirationDateFormat;
+        this.expirationTimezone = other.expirationTimezone;
         this.customStats.putAll(other.customStats);
     }
 
@@ -200,6 +216,57 @@ public class LoreFormat {
         }
         return skillDefaultFormat;
     }
+
+    // Expiration format (fully configurable, defaults match legacy behavior 1:1)
+    private String expirationActive = "#time#";
+    private String expirationExpired = "Expired";
+    private String expirationPermanent = "";
+    private String expirationUnitDay = "d";
+    private String expirationUnitDays = "d";
+    private String expirationUnitHour = "h";
+    private String expirationUnitHours = "h";
+    private String expirationUnitMinute = "m";
+    private String expirationUnitMinutes = "m";
+    private String expirationUnitSecond = "s";
+    private String expirationUnitSeconds = "s";
+    private String expirationUnitSeparator = " ";
+    private int expirationMaxUnits = 2;
+    private boolean expirationShowZeroUnits = true;
+    private String expirationDateFormat = "yyyy-MM-dd HH:mm";
+    private String expirationTimezone = "SERVER";
+
+    public String getExpirationActive() { return expirationActive; }
+    public void setExpirationActive(String expirationActive) { this.expirationActive = expirationActive != null ? expirationActive : "#time#"; }
+    public String getExpirationExpired() { return expirationExpired; }
+    public void setExpirationExpired(String expirationExpired) { this.expirationExpired = expirationExpired != null ? expirationExpired : "Expired"; }
+    public String getExpirationPermanent() { return expirationPermanent; }
+    public void setExpirationPermanent(String expirationPermanent) { this.expirationPermanent = expirationPermanent != null ? expirationPermanent : ""; }
+    public String getExpirationUnitDay() { return expirationUnitDay; }
+    public void setExpirationUnitDay(String v) { this.expirationUnitDay = v != null ? v : "d"; }
+    public String getExpirationUnitDays() { return expirationUnitDays; }
+    public void setExpirationUnitDays(String v) { this.expirationUnitDays = v != null ? v : "d"; }
+    public String getExpirationUnitHour() { return expirationUnitHour; }
+    public void setExpirationUnitHour(String v) { this.expirationUnitHour = v != null ? v : "h"; }
+    public String getExpirationUnitHours() { return expirationUnitHours; }
+    public void setExpirationUnitHours(String v) { this.expirationUnitHours = v != null ? v : "h"; }
+    public String getExpirationUnitMinute() { return expirationUnitMinute; }
+    public void setExpirationUnitMinute(String v) { this.expirationUnitMinute = v != null ? v : "m"; }
+    public String getExpirationUnitMinutes() { return expirationUnitMinutes; }
+    public void setExpirationUnitMinutes(String v) { this.expirationUnitMinutes = v != null ? v : "m"; }
+    public String getExpirationUnitSecond() { return expirationUnitSecond; }
+    public void setExpirationUnitSecond(String v) { this.expirationUnitSecond = v != null ? v : "s"; }
+    public String getExpirationUnitSeconds() { return expirationUnitSeconds; }
+    public void setExpirationUnitSeconds(String v) { this.expirationUnitSeconds = v != null ? v : "s"; }
+    public String getExpirationUnitSeparator() { return expirationUnitSeparator; }
+    public void setExpirationUnitSeparator(String v) { this.expirationUnitSeparator = v != null ? v : " "; }
+    public int getExpirationMaxUnits() { return expirationMaxUnits; }
+    public void setExpirationMaxUnits(int maxUnits) { this.expirationMaxUnits = Math.max(1, Math.min(4, maxUnits)); }
+    public boolean isExpirationShowZeroUnits() { return expirationShowZeroUnits; }
+    public void setExpirationShowZeroUnits(boolean showZeroUnits) { this.expirationShowZeroUnits = showZeroUnits; }
+    public String getExpirationDateFormat() { return expirationDateFormat; }
+    public void setExpirationDateFormat(String v) { this.expirationDateFormat = (v != null && !v.isBlank()) ? v : "yyyy-MM-dd HH:mm"; }
+    public String getExpirationTimezone() { return expirationTimezone; }
+    public void setExpirationTimezone(String v) { this.expirationTimezone = (v != null && !v.isBlank()) ? v : "SERVER"; }
 
     public void addCustomStat(String key, StatDisplayConfig cfg) {
         if (key != null && cfg != null) {
@@ -551,7 +618,38 @@ public class LoreFormat {
             warnIfRuntimePlaceholdersInSkillFormat(id, lf);
         }
 
+        // Expiration format
+        ConfigurationSection expSec = config.getConfigurationSection("expiration-format");
+        if (expSec != null) {
+            if (expSec.contains("active")) lf.setExpirationActive(readMultilineOrString(expSec, "active", "#time#"));
+            if (expSec.contains("expired")) lf.setExpirationExpired(readMultilineOrString(expSec, "expired", "Expired"));
+            if (expSec.contains("permanent")) lf.setExpirationPermanent(readMultilineOrString(expSec, "permanent", ""));
+            ConfigurationSection unitsSec = expSec.getConfigurationSection("units");
+            if (unitsSec != null) {
+                if (unitsSec.contains("day")) lf.setExpirationUnitDay(unitsSec.getString("day", "d"));
+                if (unitsSec.contains("days")) lf.setExpirationUnitDays(unitsSec.getString("days", lf.getExpirationUnitDay()));
+                if (unitsSec.contains("hour")) lf.setExpirationUnitHour(unitsSec.getString("hour", "h"));
+                if (unitsSec.contains("hours")) lf.setExpirationUnitHours(unitsSec.getString("hours", lf.getExpirationUnitHour()));
+                if (unitsSec.contains("minute")) lf.setExpirationUnitMinute(unitsSec.getString("minute", "m"));
+                if (unitsSec.contains("minutes")) lf.setExpirationUnitMinutes(unitsSec.getString("minutes", lf.getExpirationUnitMinute()));
+                if (unitsSec.contains("second")) lf.setExpirationUnitSecond(unitsSec.getString("second", "s"));
+                if (unitsSec.contains("seconds")) lf.setExpirationUnitSeconds(unitsSec.getString("seconds", lf.getExpirationUnitSecond()));
+            }
+            if (expSec.contains("unit-separator")) lf.setExpirationUnitSeparator(expSec.getString("unit-separator", " "));
+            if (expSec.contains("max-units")) lf.setExpirationMaxUnits(expSec.getInt("max-units", 2));
+            if (expSec.contains("show-zero-units")) lf.setExpirationShowZeroUnits(expSec.getBoolean("show-zero-units", true));
+            if (expSec.contains("date-format")) lf.setExpirationDateFormat(expSec.getString("date-format", "yyyy-MM-dd HH:mm"));
+            if (expSec.contains("timezone")) lf.setExpirationTimezone(expSec.getString("timezone", "SERVER"));
+        }
+
         return lf;
+    }
+
+    private static String readMultilineOrString(ConfigurationSection sec, String key, String def) {
+        if (sec.isList(key)) {
+            return String.join("\n", sec.getStringList(key));
+        }
+        return sec.getString(key, def);
     }
 
     private static void warnIfRuntimePlaceholdersInSkillFormat(String formatId, LoreFormat lf) {

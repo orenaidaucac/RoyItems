@@ -38,7 +38,7 @@
 #   #bar#                - Smart divider line (automatically pruned if isolated/empty)
 #   #durability#         - Current and maximum durability (or Unbreakable status)
 #   #cooldown#           - Ability activation cooldown duration
-#   #expiration#         - Real-time expiration timer countdown
+#   #expiration#         - Real-time expiration countdown / date (smart-pruned if item is permanent)
 #   #custom-model-data#  - CustomModelData integer for 3D resource packs
 #   #stats#              - Aggregate block containing all item statistics
 #   #skills#             - Aggregate block rendering all item skills in declaration order (smart-pruned if none)
@@ -249,3 +249,42 @@ enchantments-format:
 durability-format:
   unbreakable: "&aUnbreakable"
   format: "%current%/%max%"
+
+# ==============================================================================
+# EXPIRATION FORMATTING CONFIGURATION (EXPIRATION-FORMAT SECTION)
+# Customize how "#expiration#" (and legacy "#expired#") renders in item lore.
+#
+# HOW TO USE:
+# 1. Place "#expiration#" in your format: list (standalone or with a label such
+#    as "&7Expires: #expiration#").
+#    - If an item is PERMANENT (no expiration) and "permanent:" is "" (empty),
+#      the ENTIRE line containing #expiration# and any dangling #bar# next to it
+#      is automatically omitted (zero leftover label or blank lines).
+# 2. States supported:
+#    - active    : Item has an active expiration countdown.
+#    - expired   : Item has passed its expiration timestamp.
+#    - permanent : Item has no expiration ("" hides the line automatically).
+# 3. Internal placeholders inside active / expired / permanent:
+#    - #time# / %time%       : Formatted remaining duration (controlled by units/max-units)
+#    - #date# / %date%       : Absolute expiration date/time (date-format & timezone)
+#    - #days# / #hours# / #minutes# / #seconds# : Individual remaining numeric units
+# 4. Supports MiniMessage, Hex (&#RRGGBB), Legacy (&7, &c), and list multi-line templates.
+# ==============================================================================
+expiration-format:
+  active: "#time#"
+  expired: "Expired"
+  permanent: ""
+  units:
+    day: "d"
+    days: "d"
+    hour: "h"
+    hours: "h"
+    minute: "m"
+    minutes: "m"
+    second: "s"
+    seconds: "s"
+  unit-separator: " "
+  max-units: 2
+  show-zero-units: true
+  date-format: "yyyy-MM-dd HH:mm"
+  timezone: "SERVER"

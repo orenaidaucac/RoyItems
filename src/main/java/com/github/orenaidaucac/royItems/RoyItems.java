@@ -192,7 +192,7 @@ public final class RoyItems extends JavaPlugin {
 
         this.requirementChecker = new RequirementChecker(integrationManager);
         this.statManager.setRequirementChecker(this.requirementChecker);
-        this.expirationManager = new ExpirationManager(itemPDCManager, platformScheduler);
+        this.expirationManager = new ExpirationManager(this, itemPDCManager, platformScheduler, messageManager, statManager);
         this.cooldownManager = new CooldownManager();
         this.potionEffectManager = new PotionEffectManager(itemRegistry, itemPDCManager, platformScheduler);
         this.voucherManager = new VoucherManager(this, platformScheduler, cooldownManager, requirementChecker, integrationManager, messageManager);
@@ -257,6 +257,9 @@ public final class RoyItems extends JavaPlugin {
         // 1.5. Cancel active LiveUpdate batches & clear cached templates before teardown
         if (liveUpdateService != null) {
             liveUpdateService.cancelActiveUpdates();
+        }
+        if (expirationManager != null) {
+            expirationManager.cleanup();
         }
         if (skillManager != null) {
             skillManager.shutdown();
@@ -496,6 +499,9 @@ public final class RoyItems extends JavaPlugin {
         if (liveUpdateService != null) {
             liveUpdateService.cancelActiveUpdates();
             liveUpdateService.loadConfig(getConfig());
+        }
+        if (expirationManager != null) {
+            expirationManager.reload();
         }
         if (particleFilterManager != null) {
             particleFilterManager.loadConfig();

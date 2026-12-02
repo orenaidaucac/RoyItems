@@ -1,5 +1,27 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.15] - 2026-12-02
+
+### 🌟 Highlights
+* **Customizable `#expiration#` Lore Tag (`expiration-format`):** Control exactly how item expiration timers and dates appear in `lore-format` with zero hardcoded text.
+* **Anti-Exploit Expiration Security:** Closed inventory, container, shulker box, bundle, hopper, crafting, and equipment bypasses so expired items can never be frozen, extended, or used anywhere.
+
+### ✨ Added
+* **Configurable `#expiration#` Lore Display:**
+  * Place `#expiration#` in your `lore-format` file (standalone or with a label) and customize every part under `expiration-format:` (`active`, `expired`, `permanent`, localized time `units`, `unit-separator`, `max-units`, `show-zero-units`, `date-format`, and `timezone`).
+  * Supports `#time#`, `#date#` (exact expiration date/time), `#days#`, `#hours#`, `#minutes#`, and `#seconds#`.
+  * Automatically hides the entire line (including labels) when an item has no expiration (`permanent: ""`), while keeping existing servers' default display identical if unconfigured.
+  * Updated `lore-format/_example.yml` and default `lore-format` templates with clear setup instructions.
+
+### 🚀 Improved & Fixed
+* **Complete Anti-Exploit Expiration Enforcement:**
+  * Blocked expired items from granting stats, triggering Custom Skills, being consumed/redeemed, socketing gems, extracting enchantments, or being used in Crafting Stations, Vanilla crafting, Anvils, Grindstones, Smithing Tables, Furnaces, and Brewing Stands.
+  * Added expiration checks and automatic cleanup across login, `/ri reload`, dropping/picking up, merging stacks, swapping hands (`F` key), number-key swaps, dragging, opening/closing chests/Ender Chests/containers, inside nested Shulker Boxes and Bundles, Hoppers, Droppers, Dispensers, Item Frames, Armor Stands, death drops, respawn, and world changes.
+  * Prevented merging stacks with different expiration timestamps, fixed newly crafted items missing their initial expiration countdown in lore, preserved permanent status on existing items when adding `expired:` to old configs, and wired `performance.expiration-check-interval` from `config.yml`.
+  * **Admin Note:** Players with `royitems.item.expired.bypass` still keep their physical items from being deleted, but expired items no longer grant gameplay stats, skills, or crafting benefits.
+
+---
+
 ## [2026.1.14] - 2026-11-30
 
 ### 🌟 Highlights

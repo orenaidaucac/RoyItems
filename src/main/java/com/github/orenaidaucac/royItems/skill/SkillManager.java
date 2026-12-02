@@ -329,6 +329,7 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
 
     private void collectItemSkills(Player player, ItemStack item, EquipmentSlot slot, boolean passiveOnly, Map<String, Integer> out) {
         if (item == null || item.getType().isAir()) return;
+        if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(plugin.getItemPDCManager(), item)) return;
         String id = plugin.getItemPDCManager().getId(item);
         ItemType type = plugin.getItemPDCManager().getType(item);
         if (id == null || type == null) return;

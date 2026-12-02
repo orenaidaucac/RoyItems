@@ -648,6 +648,10 @@ public class LiveUpdateService {
             }
 
             long expire = pdcManager.getExpireTime(curMeta);
+            if (expire > 0L && System.currentTimeMillis() >= expire
+                    && !com.github.orenaidaucac.royItems.mechanics.ExpirationManager.hasBypass(player)) {
+                return null;
+            }
             String oldTier = pdcManager.getTier(curMeta);
             String oldSetState = pdcManager.getSetState(curMeta);
             boolean isBonusActive = "active".equalsIgnoreCase(oldSetState);
@@ -710,10 +714,20 @@ public class LiveUpdateService {
                     updated = cachedTemplate.item().clone();
                     updated.setAmount(Math.max(1, current.getAmount()));
                 } else {
-                    updated = itemBuilder.build(def, current.getAmount(), sockets, expire, activeEnchants, isBonusActive, player);
+                    ItemBuilder.setSkipAutoExpire(true);
+                    try {
+                        updated = itemBuilder.build(def, current.getAmount(), sockets, expire, activeEnchants, isBonusActive, player);
+                    } finally {
+                        ItemBuilder.setSkipAutoExpire(false);
+                    }
                 }
             } else {
-                updated = itemBuilder.build(def, current.getAmount(), sockets, expire, activeEnchants, isBonusActive, player);
+                ItemBuilder.setSkipAutoExpire(true);
+                try {
+                    updated = itemBuilder.build(def, current.getAmount(), sockets, expire, activeEnchants, isBonusActive, player);
+                } finally {
+                    ItemBuilder.setSkipAutoExpire(false);
+                }
             }
 
             ItemMeta updMeta = updated.getItemMeta();
@@ -899,7 +913,11 @@ public class LiveUpdateService {
                             fmt.getEnchantmentSymbol(), fmt.getEnchantmentLevelStyle(), fmt.getEnchantmentOrder(),
                             fmt.getEnchantmentCustomNames(),
                             fmt.getSocketEmpty(), fmt.getSocketFilled(),
-                            fmt.getSkillDefaultFormat(), fmt.getCustomSkillFormats()
+                            fmt.getSkillDefaultFormat(), fmt.getCustomSkillFormats(),
+                            fmt.getExpirationActive(), fmt.getExpirationExpired(), fmt.getExpirationPermanent(),
+                            fmt.getExpirationUnitDay(), fmt.getExpirationUnitHour(), fmt.getExpirationUnitMinute(), fmt.getExpirationUnitSecond(),
+                            fmt.getExpirationUnitSeparator(), fmt.getExpirationMaxUnits(), fmt.isExpirationShowZeroUnits(),
+                            fmt.getExpirationDateFormat(), fmt.getExpirationTimezone()
                     );
                 }
 

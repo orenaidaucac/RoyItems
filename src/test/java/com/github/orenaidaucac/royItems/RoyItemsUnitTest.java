@@ -2184,7 +2184,7 @@ class RoyItemsUnitTest {
     void testVersionSynchronization() {
         com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion expansion =
                 new com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion(null, null, null);
-        assertEquals("2026.1.14", expansion.getVersion());
+        assertEquals("2026.1.15", expansion.getVersion());
     }
 
     @Test
@@ -6551,5 +6551,59 @@ class RoyItemsUnitTest {
         LoreFormat copied = new LoreFormat(parsed);
         assertEquals(parsed.getSkillFormatLines("ember_strike"), copied.getSkillFormatLines("ember_strike"));
         assertEquals(parsed.getSkillFormatLines("unknown_skill"), copied.getSkillFormatLines("unknown_skill"));
+    }
+
+    @Test
+    @DisplayName("Expiration: Configurable expiration-format, #date#, Permanent Pruning & Duration Safety")
+    void testExpirationFormatAndDurationSafety() {
+        // 1. Default LoreFormat matches legacy output 1:1
+        LoreFormat defaults = new LoreFormat();
+        long future2d3h = System.currentTimeMillis() + (2L * 86_400_000L) + (3L * 3_600_000L) + 5_000L;
+        String activeDefault = DynamicLoreEngine.formatExpirationDisplay(future2d3h, defaults);
+        assertEquals("2d 3h", activeDefault);
+        assertEquals("Expired", DynamicLoreEngine.formatExpirationDisplay(System.currentTimeMillis() - 5000L, defaults));
+        assertEquals("", DynamicLoreEngine.formatExpirationDisplay(0L, defaults));
+
+        // 2. Custom expiration-format with localized units, #date#, max-units=1, show-zero-units=false
+        org.bukkit.configuration.file.YamlConfiguration cfg = new org.bukkit.configuration.file.YamlConfiguration();
+        cfg.set("format", List.of("&7Name: #name#", "#bar#", "&7Hạn: #expiration#", "#bar#"));
+        cfg.set("expiration-format.active", "&eCòn #time# &8(#date#)");
+        cfg.set("expiration-format.expired", "&cĐã hết hạn");
+        cfg.set("expiration-format.permanent", "");
+        cfg.set("expiration-format.units.day", " ngày");
+        cfg.set("expiration-format.units.days", " ngày");
+        cfg.set("expiration-format.units.hour", " giờ");
+        cfg.set("expiration-format.units.hours", " giờ");
+        cfg.set("expiration-format.max-units", 2);
+        cfg.set("expiration-format.show-zero-units", false);
+        cfg.set("expiration-format.date-format", "yyyy-MM-dd");
+        cfg.set("expiration-format.timezone", "UTC");
+
+        LoreFormat custom = LoreFormat.fromConfig("exp_test", cfg);
+        String customActive = DynamicLoreEngine.formatExpirationDisplay(future2d3h, custom);
+        assertTrue(customActive.startsWith("&eCòn 2 ngày 3 giờ &8("), "Expected localized active text, got: " + customActive);
+        assertEquals("&cĐã hết hạn", DynamicLoreEngine.formatExpirationDisplay(System.currentTimeMillis() - 1000L, custom));
+        assertEquals("", DynamicLoreEngine.formatExpirationDisplay(0L, custom));
+
+        // Copy constructor preserves expiration-format
+        LoreFormat customCopy = new LoreFormat(custom);
+        assertEquals(custom.getExpirationExpired(), customCopy.getExpirationExpired());
+        assertEquals(custom.getExpirationTimezone(), customCopy.getExpirationTimezone());
+
+        // 3. Permanent item omits entire line containing #expiration# + dangling #bar#
+        DynamicLoreEngine engine = new DynamicLoreEngine(null);
+        engine.applyPreparedFormats(new DynamicLoreEngine.PreparedLoreFormats(custom, Map.of("exp_test", custom)));
+        ItemDefinition permDef = new ItemDefinition(ItemType.SWORD, "perm_sword");
+        permDef.setMaterial("DIAMOND_SWORD");
+        permDef.setName("Perm Sword");
+        permDef.setLoreFormat("exp_test");
+        List<String> permLore = engine.buildLore(permDef, List.of(), 0L, Map.of(), false, null);
+        assertEquals(1, permLore.size(), "Permanent item should omit #expiration# line and dangling #bar#; got " + permLore);
+
+        // 4. ItemBuilder.parseDurationMillis rejects negative/invalid and clamps extreme values safely
+        assertEquals(0L, ItemBuilder.parseDurationMillis("-5 days"));
+        assertEquals(0L, ItemBuilder.parseDurationMillis("3d"));
+        assertEquals(3L * 86_400_000L, ItemBuilder.parseDurationMillis("3 days"));
+        assertTrue(ItemBuilder.parseDurationMillis("999999999999 years") <= Long.MAX_VALUE / 2);
     }
 }

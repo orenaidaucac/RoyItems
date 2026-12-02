@@ -214,6 +214,9 @@ public class StatManager {
         String id = pdcManager.getId(meta);
         ItemDefinition def = registry.get(type, id);
         if (def == null) return;
+        if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, meta)) {
+            return;
+        }
 
         // Check player usage requirements (level, class, permissions)
         if (player != null && requirementChecker != null && !requirementChecker.canUse(player, def)) {

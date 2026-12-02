@@ -10,6 +10,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
+import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.util.logging.Logger;
@@ -161,6 +162,11 @@ public class IntegrationManager implements Listener {
                 Bukkit.getPluginManager().registerEvents(this, plugin);
             }
         } catch (Throwable ignored) {}
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onServerLoad(ServerLoadEvent event) {
+        recheckHooks();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

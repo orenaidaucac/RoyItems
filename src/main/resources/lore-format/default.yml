@@ -16,6 +16,7 @@ format:
   - "#description#"
   - "#bar#"
   - "#requirements#"
+  - "#expiration#"
   - "#bar#"
   - "&8#tier#"
 
@@ -34,3 +35,24 @@ skill-format:
     - "&6✦ &e#name# &7(Lv.#level#)"
     - "&7  #description#"
     - "&7  &8Chance: &f#chance#% &8| &8CD: &f#cooldown#s"
+
+# Expiration formatting (#time#, #date#, #days#, #hours#, #minutes#, #seconds#; see _example.yml)
+# When an item has no expiration and permanent is "", the #expiration# line is omitted cleanly.
+expiration-format:
+  active: "&7Expires in: &e#time# &8(#date#)"
+  expired: "&cExpired"
+  permanent: ""
+  units:
+    day: "d"
+    days: "d"
+    hour: "h"
+    hours: "h"
+    minute: "m"
+    minutes: "m"
+    second: "s"
+    seconds: "s"
+  unit-separator: " "
+  max-units: 2
+  show-zero-units: true
+  date-format: "yyyy-MM-dd HH:mm"
+  timezone: "SERVER"

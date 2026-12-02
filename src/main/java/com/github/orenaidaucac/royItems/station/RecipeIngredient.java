@@ -203,7 +203,7 @@ public interface RecipeIngredient {
             int total = 0;
             for (ItemStack item : player.getInventory().getContents()) {
                 if (item != null && item.getType() != Material.AIR) {
-                    if (pdc.isRoyItem(item)) {
+                    if (pdc.isRoyItem(item) && !com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdc, item)) {
                         String royId = pdc.getId(item);
                         ItemType rType = pdc.getType(item);
                         if (id.equalsIgnoreCase(royId) && (itemType == null || itemType == rType)) {
@@ -262,7 +262,8 @@ public interface RecipeIngredient {
                 ItemStack[] contents = player.getInventory().getContents();
                 for (int i = 0; i < contents.length; i++) {
                     ItemStack item = contents[i];
-                    if (item != null && item.getType() != Material.AIR && pdc != null && pdc.isRoyItem(item)) {
+                    if (item != null && item.getType() != Material.AIR && pdc != null && pdc.isRoyItem(item)
+                            && !com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdc, item)) {
                         String royId = pdc.getId(item);
                         ItemType rType = pdc.getType(item);
                         if (id.equalsIgnoreCase(royId) && (itemType == null || itemType == rType)) {

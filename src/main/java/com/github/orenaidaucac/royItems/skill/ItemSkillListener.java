@@ -132,6 +132,10 @@ public final class ItemSkillListener implements Listener {
         Player p = event.getPlayer();
         // Also support CONSUMABLE items that are not permanently indexed on slots
         ItemStack item = event.getItem();
+        if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(plugin.getItemPDCManager(), item)) {
+            event.setCancelled(true);
+            return;
+        }
         if (plugin.getItemPDCManager() != null && plugin.getItemRegistry() != null) {
             String id = plugin.getItemPDCManager().getId(item);
             ItemType type = plugin.getItemPDCManager().getType(item);

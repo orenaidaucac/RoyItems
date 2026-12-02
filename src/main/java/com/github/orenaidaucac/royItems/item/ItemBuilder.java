@@ -71,8 +71,21 @@ public class ItemBuilder {
     /**
      * Builds an ItemStack with specific instance state, active enchantments, and active set bonus state.
      */
+    private static final ThreadLocal<Boolean> SKIP_AUTO_EXPIRE = ThreadLocal.withInitial(() -> false);
+
+    public static void setSkipAutoExpire(boolean skip) {
+        if (skip) SKIP_AUTO_EXPIRE.set(true);
+        else SKIP_AUTO_EXPIRE.remove();
+    }
+
     public ItemStack build(ItemDefinition def, int amount, List<String> slottedSockets, long expireTimestamp,
                            Map<Enchantment, Integer> activeEnchants, boolean isSetBonusActive, org.bukkit.entity.Player player) {
+        return build(def, amount, slottedSockets, expireTimestamp, activeEnchants, isSetBonusActive, player, !SKIP_AUTO_EXPIRE.get());
+    }
+
+    public ItemStack build(ItemDefinition def, int amount, List<String> slottedSockets, long expireTimestamp,
+                           Map<Enchantment, Integer> activeEnchants, boolean isSetBonusActive, org.bukkit.entity.Player player,
+                           boolean computeExpireIfMissing) {
         if (def == null) return new ItemStack(Material.AIR);
 
         ItemStack item = createBaseItemStack(def.getMaterial());
@@ -95,8 +108,20 @@ public class ItemBuilder {
             enchantsToApply.putAll(activeEnchants);
         }
 
-        // 3. Dynamic Lore
-        List<String> rawLore = loreEngine.buildLore(def, slottedSockets, expireTimestamp, enchantsToApply, isSetBonusActive, player);
+        // 3. Resolve Expiration Timestamp BEFORE building lore so initial lore displays countdown
+        long finalExpire = expireTimestamp;
+        if (computeExpireIfMissing && finalExpire == 0L && def.getExpired() != null && !def.getExpired().isEmpty()) {
+            long durationMillis = parseDurationMillis(def.getExpired());
+            if (durationMillis > 0) {
+                long now = System.currentTimeMillis();
+                finalExpire = (durationMillis > Long.MAX_VALUE / 2 - now)
+                        ? Long.MAX_VALUE / 2
+                        : now + durationMillis;
+            }
+        }
+
+        // 3b. Dynamic Lore
+        List<String> rawLore = loreEngine.buildLore(def, slottedSockets, finalExpire, enchantsToApply, isSetBonusActive, player);
         List<net.kyori.adventure.text.Component> formattedLore = TextUtility.formatLore(rawLore);
         meta.lore(formattedLore);
 
@@ -165,14 +190,6 @@ public class ItemBuilder {
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
 
         // 10. Tag PDC
-        long finalExpire = expireTimestamp;
-        if (finalExpire == 0L && def.getExpired() != null && !def.getExpired().isEmpty()) {
-            long durationMillis = parseDurationMillis(def.getExpired());
-            if (durationMillis > 0) {
-                finalExpire = System.currentTimeMillis() + durationMillis;
-            }
-        }
-
         String socketsSerialized = serializeSockets(slottedSockets);
         pdcManager.tagItem(meta, def.getType(), def.getId(), def.getVersion(), finalExpire, socketsSerialized);
         pdcManager.setEnchantHash(meta, loreEngine.computeEnchantmentHash(def, enchantsToApply));
@@ -347,15 +364,21 @@ public class ItemBuilder {
 
         try {
             long amount = Long.parseLong(parts[0]);
+            if (amount <= 0L) return 0L;
             String unit = parts[1];
 
-            if (unit.startsWith("sec")) return amount * 1000L;
-            if (unit.startsWith("min")) return amount * 60_000L;
-            if (unit.startsWith("hour") || unit.startsWith("hr")) return amount * 3_600_000L;
-            if (unit.startsWith("day") || unit.startsWith("d")) return amount * 86_400_000L;
-            if (unit.startsWith("week") || unit.startsWith("w")) return amount * 7 * 86_400_000L;
-            if (unit.startsWith("month") || unit.startsWith("mo")) return amount * 30 * 86_400_000L;
-            if (unit.startsWith("year") || unit.startsWith("y")) return amount * 365 * 86_400_000L;
+            long unitMs = 0L;
+            if (unit.startsWith("sec")) unitMs = 1000L;
+            else if (unit.startsWith("min")) unitMs = 60_000L;
+            else if (unit.startsWith("hour") || unit.startsWith("hr")) unitMs = 3_600_000L;
+            else if (unit.startsWith("day") || unit.startsWith("d")) unitMs = 86_400_000L;
+            else if (unit.startsWith("week") || unit.startsWith("w")) unitMs = 7L * 86_400_000L;
+            else if (unit.startsWith("month") || unit.startsWith("mo")) unitMs = 30L * 86_400_000L;
+            else if (unit.startsWith("year") || unit.startsWith("y")) unitMs = 365L * 86_400_000L;
+            if (unitMs <= 0L) return 0L;
+
+            long maxAllowed = (Long.MAX_VALUE / 2) / unitMs;
+            return amount >= maxAllowed ? Long.MAX_VALUE / 2 : amount * unitMs;
         } catch (NumberFormatException ignored) {}
         return 0L;
     }

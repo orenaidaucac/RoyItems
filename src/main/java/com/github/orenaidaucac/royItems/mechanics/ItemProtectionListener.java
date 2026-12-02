@@ -290,10 +290,20 @@ public class ItemProtectionListener implements Listener {
         ItemStack first = inv.getFirstItem();
         ItemStack second = inv.getSecondItem();
 
-        // 1. Existing disable-on-enchantment protection
-        if (isDisableOnEnchantment(first) || isDisableOnEnchantment(second)) {
+        // 1. Existing disable-on-enchantment protection & expiration guard
+        if (isDisableOnEnchantment(first) || isDisableOnEnchantment(second)
+                || ExpirationManager.isExpired(pdcManager, first)
+                || ExpirationManager.isExpired(pdcManager, second)) {
             event.setResult(null);
             return;
+        }
+        if (first != null && second != null && pdcManager.isRoyItem(first) && pdcManager.isRoyItem(second)) {
+            long ea = pdcManager.getExpireTime(first);
+            long eb = pdcManager.getExpireTime(second);
+            if ((ea > 0L || eb > 0L) && ea != eb) {
+                event.setResult(null);
+                return;
+            }
         }
 
         // 2. Anvil Rename Protection for RoyItems
@@ -345,6 +355,8 @@ public class ItemProtectionListener implements Listener {
     public void onPrepareGrindstone(PrepareGrindstoneEvent event) {
         GrindstoneInventory inv = event.getInventory();
         if (isDisableOnEnchantment(inv.getItem(0)) || isDisableOnEnchantment(inv.getItem(1))
+                || ExpirationManager.isExpired(pdcManager, inv.getItem(0))
+                || ExpirationManager.isExpired(pdcManager, inv.getItem(1))
                 || isGrindstoneBlocked(inv)) {
             event.setResult(null);
         }
@@ -354,7 +366,8 @@ public class ItemProtectionListener implements Listener {
     public void onPrepareSmithing(PrepareSmithingEvent event) {
         SmithingInventory inv = event.getInventory();
         for (ItemStack item : inv.getContents()) {
-            if (isDisableOnEnchantment(item) || isDisableOnCrafting(item)) {
+            if (isDisableOnEnchantment(item) || isDisableOnCrafting(item)
+                    || ExpirationManager.isExpired(pdcManager, item)) {
                 event.setResult(null);
                 return;
             }
@@ -372,7 +385,7 @@ public class ItemProtectionListener implements Listener {
     public void onPrepareCraft(PrepareItemCraftEvent event) {
         if (event.getInventory() == null) return;
         for (ItemStack matrixItem : event.getInventory().getMatrix()) {
-            if (isDisableOnCrafting(matrixItem)) {
+            if (isDisableOnCrafting(matrixItem) || ExpirationManager.isExpired(pdcManager, matrixItem)) {
                 event.getInventory().setResult(null);
                 return;
             }
@@ -383,7 +396,7 @@ public class ItemProtectionListener implements Listener {
     public void onCraft(CraftItemEvent event) {
         if (event.getInventory() == null) return;
         for (ItemStack matrixItem : event.getInventory().getMatrix()) {
-            if (isDisableOnCrafting(matrixItem)) {
+            if (isDisableOnCrafting(matrixItem) || ExpirationManager.isExpired(pdcManager, matrixItem)) {
                 event.setCancelled(true);
                 event.getInventory().setResult(null);
                 if (event.getWhoClicked() instanceof Player player) {

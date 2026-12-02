@@ -441,8 +441,21 @@ public class DynamicLoreEngine {
                     }
                 } else {
                     // Standard line
+                    if (containsExpirationPlaceholder(rawLine)) {
+                        String expRendered = formatExpirationDisplay(expireTimestamp, format);
+                        if (expRendered.isEmpty()) {
+                            continue;
+                        }
+                    }
                     boolean containsSet = rawLine.contains("#set#") || rawLine.contains("%set%");
-                    processed.add(replaceGeneralPlaceholders(rawLine, def, expireTimestamp, format, isSetBonusActive, player));
+                    String renderedStd = replaceGeneralPlaceholders(rawLine, def, expireTimestamp, format, isSetBonusActive, player);
+                    if (containsExpirationPlaceholder(rawLine) && renderedStd.contains("\n")) {
+                        for (String part : renderedStd.split("\n", -1)) {
+                            processed.add(part);
+                        }
+                    } else {
+                        processed.add(renderedStd);
+                    }
                     if (containsSet && def.getItemSet() != null && !def.getItemSet().isEmpty() && setLines.size() > 1) {
                         for (int i = 1; i < setLines.size(); i++) {
                             processed.add(setLines.get(i));
@@ -540,15 +553,9 @@ public class DynamicLoreEngine {
                 .replace("#unbreakable#", durDisplay).replace("%unbreakable%", durDisplay);
 
         // Expiration
-        if (expireTimestamp > 0) {
-            long remainingSec = Math.max(0, (expireTimestamp - System.currentTimeMillis()) / 1000);
-            String dur = formatDuration(remainingSec);
-            s = s.replace("#expired#", dur).replace("%expired%", dur)
-                    .replace("#expiration#", dur).replace("%expiration%", dur);
-        } else {
-            s = s.replace("#expired#", "").replace("%expired%", "")
-                    .replace("#expiration#", "").replace("%expiration%", "");
-        }
+        String expDisplay = formatExpirationDisplay(expireTimestamp, format);
+        s = s.replace("#expired#", expDisplay).replace("%expired%", expDisplay)
+                .replace("#expiration#", expDisplay).replace("%expiration%", expDisplay);
 
         // Cooldown
         if (def.getCooldown() > 0) {
@@ -1869,16 +1876,90 @@ public class DynamicLoreEngine {
         return Collections.unmodifiableMap(formats);
     }
 
-    private String formatDuration(long seconds) {
-        if (seconds <= 0) return "Expired";
-        long days = seconds / 86400;
-        long hours = (seconds % 86400) / 3600;
-        long minutes = (seconds % 3600) / 60;
-        long secs = seconds % 60;
+    private static boolean containsExpirationPlaceholder(String line) {
+        if (line == null) return false;
+        String lower = line.toLowerCase(Locale.ROOT);
+        return lower.contains("#expiration#") || lower.contains("%expiration%")
+                || lower.contains("#expired#") || lower.contains("%expired%");
+    }
 
-        if (days > 0) return days + "d " + hours + "h";
-        if (hours > 0) return hours + "h " + minutes + "m";
-        if (minutes > 0) return minutes + "m " + secs + "s";
-        return secs + "s";
+    public static String formatExpirationDisplay(long expireTimestamp, LoreFormat format) {
+        LoreFormat fmt = format != null ? format : new LoreFormat();
+        if (expireTimestamp <= 0L) {
+            return fmt.getExpirationPermanent();
+        }
+        long now = System.currentTimeMillis();
+        long remainingSec = Math.max(0L, (expireTimestamp - now) / 1000L);
+        String template = (now >= expireTimestamp || remainingSec <= 0L)
+                ? fmt.getExpirationExpired()
+                : fmt.getExpirationActive();
+        if (template == null || template.isEmpty()) return "";
+
+        long days = remainingSec / 86400L;
+        long hours = (remainingSec % 86400L) / 3600L;
+        long minutes = (remainingSec % 3600L) / 60L;
+        long secs = remainingSec % 60L;
+
+        String timeStr = formatDuration(remainingSec, fmt);
+        String dateStr = formatExpireDate(expireTimestamp, fmt);
+
+        return template
+                .replace("#time#", timeStr).replace("%time%", timeStr)
+                .replace("#days#", Long.toString(days)).replace("%days%", Long.toString(days))
+                .replace("#hours#", Long.toString(hours)).replace("%hours%", Long.toString(hours))
+                .replace("#minutes#", Long.toString(minutes)).replace("%minutes%", Long.toString(minutes))
+                .replace("#seconds#", Long.toString(secs)).replace("%seconds%", Long.toString(secs))
+                .replace("#date#", dateStr).replace("%date%", dateStr);
+    }
+
+    private static String formatExpireDate(long expireTimestamp, LoreFormat fmt) {
+        try {
+            java.time.ZoneId zone;
+            String tz = fmt.getExpirationTimezone();
+            if (tz == null || tz.isBlank() || "SERVER".equalsIgnoreCase(tz) || "DEFAULT".equalsIgnoreCase(tz)) {
+                zone = java.time.ZoneId.systemDefault();
+            } else {
+                zone = java.time.ZoneId.of(tz.trim());
+            }
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern(fmt.getExpirationDateFormat(), Locale.US);
+            return java.time.Instant.ofEpochMilli(expireTimestamp).atZone(zone).format(dtf);
+        } catch (Throwable ignored) {
+            return java.time.Instant.ofEpochMilli(expireTimestamp).toString();
+        }
+    }
+
+    private static String formatDuration(long seconds, LoreFormat fmt) {
+        if (seconds <= 0L) {
+            return fmt.getExpirationExpired();
+        }
+        long days = seconds / 86400L;
+        long hours = (seconds % 86400L) / 3600L;
+        long minutes = (seconds % 3600L) / 60L;
+        long secs = seconds % 60L;
+
+        int maxUnits = Math.max(1, fmt.getExpirationMaxUnits());
+        boolean showZero = fmt.isExpirationShowZeroUnits();
+        String sep = fmt.getExpirationUnitSeparator();
+
+        List<String> parts = new ArrayList<>(4);
+        boolean started = false;
+
+        if (days > 0) {
+            started = true;
+            parts.add(days + (days == 1 ? fmt.getExpirationUnitDay() : fmt.getExpirationUnitDays()));
+        }
+        if ((started || hours > 0) && parts.size() < maxUnits && (hours > 0 || showZero)) {
+            started = true;
+            parts.add(hours + (hours == 1 ? fmt.getExpirationUnitHour() : fmt.getExpirationUnitHours()));
+        }
+        if ((started || minutes > 0) && parts.size() < maxUnits && (minutes > 0 || showZero)) {
+            started = true;
+            parts.add(minutes + (minutes == 1 ? fmt.getExpirationUnitMinute() : fmt.getExpirationUnitMinutes()));
+        }
+        if ((started || secs > 0 || parts.isEmpty()) && parts.size() < maxUnits && (secs > 0 || showZero || parts.isEmpty())) {
+            parts.add(secs + (secs == 1 ? fmt.getExpirationUnitSecond() : fmt.getExpirationUnitSeconds()));
+        }
+
+        return String.join(sep, parts);
     }
 }

@@ -68,6 +68,12 @@ public class SpecialItemListener implements Listener {
             item = player.getInventory().getItem(hand);
         }
         if (item == null || item.getType().isAir() || !pdcManager.isRoyItem(item)) return;
+        if (ExpirationManager.isExpired(pdcManager, item)) {
+            event.setCancelled(true);
+            event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+            event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            return;
+        }
 
         ItemType type = pdcManager.getType(item);
         String id = pdcManager.getId(item);
@@ -143,6 +149,10 @@ public class SpecialItemListener implements Listener {
 
         ItemStack item = player.getInventory().getItem(hand);
         if (item == null || item.getType().isAir() || !pdcManager.isRoyItem(item)) return;
+        if (ExpirationManager.isExpired(pdcManager, item)) {
+            event.setCancelled(true);
+            return;
+        }
 
         ItemType type = pdcManager.getType(item);
         if (type != ItemType.VOUCHER) return;

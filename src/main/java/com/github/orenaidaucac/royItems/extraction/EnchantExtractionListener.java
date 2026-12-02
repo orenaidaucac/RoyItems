@@ -45,7 +45,13 @@ public class EnchantExtractionListener implements Listener {
             return;
         }
 
-        // 2. Verify cursor item is a RoyItems CONSUMABLE with remove-enchants enabled
+        // 2. Verify cursor & target are not expired
+        if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, cursor)
+                || com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, target)) {
+            return;
+        }
+
+        // 2b. Verify cursor item is a RoyItems CONSUMABLE with remove-enchants enabled
         if (!pdcManager.isRoyItem(cursor)) return;
         ItemType cursorType = pdcManager.getType(cursor);
         if (cursorType != ItemType.CONSUMABLE) return;

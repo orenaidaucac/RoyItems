@@ -40,8 +40,12 @@ public class GemSocketListener implements Listener {
         ItemType cursorType = pdcManager.getType(cursor);
         if (cursorType != ItemType.GEM_STONE) return;
 
-        // Check if target is a RoyItem with sockets
+        // Check if target is a RoyItem with sockets and neither item is expired
         if (!pdcManager.isRoyItem(target)) return;
+        if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, cursor)
+                || com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, target)) {
+            return;
+        }
 
         // Only handle SWAP_WITH_CURSOR or PLACE_ALL / PLACE_ONE on target
         if (event.getAction() == InventoryAction.SWAP_WITH_CURSOR ||
