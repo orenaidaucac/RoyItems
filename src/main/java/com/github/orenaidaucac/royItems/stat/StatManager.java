@@ -32,6 +32,7 @@ public class StatManager {
     private PermissionStatManager permissionStatManager;
     private com.github.orenaidaucac.royItems.lore.DynamicLoreEngine dynamicLoreEngine;
     private com.github.orenaidaucac.royItems.tier_set.SetBonusNotificationManager notificationManager;
+    private com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager;
     private final Map<UUID, PlayerStatCache> playerCaches = new ConcurrentHashMap<>();
     private final Map<UUID, Set<Attribute>> playerAppliedVanillaAttrs = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Integer>> playerSetCounts = new ConcurrentHashMap<>();
@@ -91,6 +92,30 @@ public class StatManager {
 
     public com.github.orenaidaucac.royItems.tier_set.SetBonusNotificationManager getNotificationManager() {
         return notificationManager;
+    }
+
+    public void setStatsInventoryManager(com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager) {
+        this.statsInventoryManager = statsInventoryManager;
+    }
+
+    public com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager getStatsInventoryManager() {
+        return statsInventoryManager;
+    }
+
+    public void collectItemStatsInto(ItemStack item, Map<StatType, StatModifier> target) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta() || target == null) return;
+        org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+        if (!pdcManager.isRoyItem(meta)) return;
+        ItemType type = pdcManager.getType(meta);
+        if (type == null) return;
+        PlayerStatCache tmp = new PlayerStatCache();
+        processItemMeta(meta, type, tmp, new HashMap<>(), null);
+        for (Map.Entry<StatType, StatModifier> entry : tmp.getStats().entrySet()) {
+            StatModifier m = entry.getValue();
+            if (Math.abs(m.getFlat()) > 0.00001 || Math.abs(m.getPercent()) > 0.00001) {
+                target.computeIfAbsent(entry.getKey(), k -> new StatModifier(0, 0)).add(m);
+            }
+        }
     }
 
     public int getEquippedSetPieceCount(Player player, String setId) {
@@ -155,8 +180,65 @@ public class StatManager {
         processEquippedItem(inv.getBoots(), org.bukkit.inventory.EquipmentSlot.FEET, cache, setCounts, player);
 
         // 4. Process Inventory-Passive items (e.g. TALISMAN) once from storage contents
+        Set<String> mainPassiveIds = new HashSet<>();
         for (ItemStack item : inv.getStorageContents()) {
             processPassiveInventoryItem(item, cache, setCounts, player);
+            if (item != null && !item.getType().isAir() && pdcManager.isRoyItem(item)) {
+                ItemType t = pdcManager.getType(item);
+                String id = pdcManager.getId(item);
+                if (t != null && t.isInventoryPassive() && id != null) {
+                    mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+
+        // 4.5. Process Virtual Stats Inventories (TALISMAN & PET bags)
+        if (statsInventoryManager != null && statsInventoryManager.isEnabled()) {
+            boolean allowDupMain = statsInventoryManager.isAllowDuplicateWithMainInventory();
+            for (Map.Entry<String, com.github.orenaidaucac.royItems.statsinv.StatsInventoryData> entry :
+                    statsInventoryManager.getCachedPlayerBags(player.getUniqueId()).entrySet()) {
+                com.github.orenaidaucac.royItems.statsinv.StatsInventoryDefinition bagDef =
+                        statsInventoryManager.getConfigManager().getDefinition(entry.getKey());
+                if (bagDef == null) continue;
+                com.github.orenaidaucac.royItems.statsinv.StatsInventoryData bagData = entry.getValue();
+                PlayerStatCache bagCache = new PlayerStatCache();
+
+                for (Map.Entry<Integer, ItemStack> slotEntry : bagData.getItems().entrySet()) {
+                    if (!bagDef.getItemSlots().containsKey(slotEntry.getKey())) continue;
+                    ItemStack vItem = slotEntry.getValue();
+                    if (vItem == null || vItem.getType().isAir() || !vItem.hasItemMeta()) continue;
+                    org.bukkit.inventory.meta.ItemMeta vMeta = vItem.getItemMeta();
+                    if (!pdcManager.isRoyItem(vMeta)) continue;
+                    ItemType vType = pdcManager.getType(vMeta);
+                    String vId = pdcManager.getId(vMeta);
+                    if (vType == null || vId == null) continue;
+                    if (!allowDupMain && mainPassiveIds.contains(vId.toLowerCase(Locale.ROOT))) {
+                        continue;
+                    }
+                    processItemMeta(vMeta, vType, bagCache, setCounts, player);
+                }
+
+                for (com.github.orenaidaucac.royItems.statsinv.StatsInventoryDefinition.ResonanceBonus bonus :
+                        statsInventoryManager.getActiveResonanceBonuses(bagDef, bagData)) {
+                    for (Map.Entry<StatType, StatModifier> s : bonus.getStats().entrySet()) {
+                        bagCache.addStat(s.getKey(), s.getValue());
+                    }
+                }
+
+                for (Map.Entry<StatType, Double> cap : bagDef.getStatCaps().entrySet()) {
+                    StatModifier mod = bagCache.getStats().get(cap.getKey());
+                    if (mod != null && mod.getFlat() > cap.getValue()) {
+                        mod.setFlat(cap.getValue());
+                    }
+                }
+
+                for (Map.Entry<StatType, StatModifier> st : bagCache.getStats().entrySet()) {
+                    cache.addStat(st.getKey(), st.getValue());
+                }
+                for (Map.Entry<Attribute, StatModifier> va : bagCache.getVanillaAttributes().entrySet()) {
+                    cache.addVanillaAttribute(va.getKey(), va.getValue());
+                }
+            }
         }
 
         // 5. Apply Item Set Bonuses
@@ -237,21 +319,36 @@ public class StatManager {
             }
         }
 
-        // Slotted gems stats
+        // Slotted gems stats (only matching base stats by default)
+        boolean onlyMatchingBase = true;
+        if (statsInventoryManager != null && statsInventoryManager.getPlugin() != null) {
+            onlyMatchingBase = statsInventoryManager.getPlugin().getConfig()
+                    .getBoolean("gem-socketing.only-matching-base-stats", true);
+        }
         String socketsRaw = pdcManager.getSocketsData(meta);
         if (socketsRaw != null && !socketsRaw.isEmpty()) {
             List<String> slotted = ItemBuilder.deserializeSockets(socketsRaw);
             for (String gemId : slotted) {
                 if (gemId == null || gemId.isEmpty()) continue;
-                ItemDefinition gemDef = registry.get(ItemType.GEM_STONE, gemId);
+                ItemDefinition gemDef = com.github.orenaidaucac.royItems.socket.GemSocketManager
+                        .resolveGemDefinition(registry, gemId);
                 if (gemDef != null) {
                     if (gemDef.getGemStats() != null) {
                         for (Map.Entry<StatType, StatModifier> gemEntry : gemDef.getGemStats().entrySet()) {
+                            if (onlyMatchingBase) {
+                                StatModifier baseMod = def.getStats() != null ? def.getStats().get(gemEntry.getKey()) : null;
+                                if (baseMod == null || baseMod.isEmpty()) continue;
+                            }
                             cache.addStat(gemEntry.getKey(), gemEntry.getValue());
                         }
                     }
                     if (gemDef.getVanillaAttributes() != null) {
                         for (Map.Entry<Attribute, StatModifier> vaEntry : gemDef.getVanillaAttributes().entrySet()) {
+                            if (onlyMatchingBase) {
+                                StatModifier baseAttr = def.getVanillaAttributes() != null
+                                        ? def.getVanillaAttributes().get(vaEntry.getKey()) : null;
+                                if (baseAttr == null || baseAttr.isEmpty()) continue;
+                            }
                             cache.addVanillaAttribute(vaEntry.getKey(), vaEntry.getValue());
                         }
                     }

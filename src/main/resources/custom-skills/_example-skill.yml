@@ -73,9 +73,10 @@
 #   OFF_HAND                              -> Active when held in OFF_HAND
 #   WING                                  -> Active when equipped in CHEST
 #   ARMOR                                 -> Active in matching HEAD/CHEST/LEGS/FEET slot
-#   TALISMAN                              -> Passive anywhere in player inventory storage
+#   TALISMAN                              -> Passive in main inventory OR stats-inventories
+#   PET                                   -> Passive in stats-inventories (can declare skills)
 #   CONSUMABLE                            -> Active on onConsume / onUse / onRightClick in hand
-#   GEM_STONE, MATERIAL, VOUCHER, PET     -> Can declare skills (slot rules follow ItemType)
+#   GEM_STONE, MATERIAL, VOUCHER          -> Can declare skills (slot rules follow ItemType)
 #
 # Multiple items with the same <skill_id>:
 #   RoyItems selects the HIGHEST level among all active items and executes the

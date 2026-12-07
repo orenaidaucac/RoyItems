@@ -1,0 +1,154 @@
+# ==============================================================================
+#               ROYITEMS — GEM STONE REMOVAL GUI CONFIGURATION
+# ==============================================================================
+# Configure the layout, materials, texts, navigation, sounds, and decoration
+# items for the Gem Stone Removal GUI.
+#
+# Supports:
+#   - MiniMessage, Hex (#RRGGBB), Legacy (&), Gradients, Custom Glyphs, Unicode
+#   - PlaceholderAPI placeholders (e.g. %player_name%)
+#   - Internal placeholders:
+#       %gem%          - Gem Stone formatted display name
+#       %gem_id%       - Gem Stone technical ID
+#       %socket_index% - Socket slot number (1-based)
+#       %chance%       - Configured gem removal chance percentage (0 - 100)
+#       %item%         - Target item ID
+#       %item_name%    - Target item formatted display name
+# ==============================================================================
+
+title: "<gradient:#FFD166:#06D6A0>&lGem Stone Removal</gradient>"
+rows: 5
+
+# Slot where the target item preview is rendered (0-based: 4 = top center)
+target-item-slot: 4
+
+target-preview:
+  # true = display the target item itself; false = replace name/lore with custom preview below
+  keep-original-meta: true
+  name: "<gold>Target: %item_name%"
+  append-lore:
+    - ""
+    - "&7Click a slotted Gem Stone below to remove it."
+
+# Slots where slotted Gem Stone icons are placed (14 slots per page)
+gem-slots:
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+
+# Format for each clickable Gem Stone icon
+gem-icon:
+  # true = use the actual GEM_STONE item appearance; false = use fallback material below
+  use-gem-item: true
+  fallback-material: EMERALD
+  custom-model-data: 0
+  # Optional name override (leave empty "" to keep the gem's own display name)
+  name: ""
+  # Lines appended below the gem's lore when removable
+  lore:
+    - ""
+    - "&7Socket: &f#%socket_index%"
+    - "&7Success Chance: <green>%chance%%</green>"
+    - "&e▸ Click to remove this Gem Stone!"
+  # Lines appended below the gem's lore when protected as a default gem
+  protected-lore:
+    - ""
+    - "&7Socket: &f#%socket_index%"
+    - "&c🔒 Protected Default Gem (Cannot be removed)"
+
+# Navigation controls
+navigation:
+  previous-page:
+    slot: 38
+    material: ARROW
+    custom-model-data: 0
+    name: "<yellow>&l« Previous Page</yellow>"
+    lore:
+      - "&7Click to view previous gems."
+  next-page:
+    slot: 42
+    material: ARROW
+    custom-model-data: 0
+    name: "<yellow>&lNext Page »</yellow>"
+    lore:
+      - "&7Click to view more gems."
+  close:
+    slot: 40
+    material: BARRIER
+    custom-model-data: 0
+    name: "<red>&lCancel Removal</red>"
+    lore:
+      - "&7Click to cancel and exit."
+      - "&7No items will be consumed."
+
+# Decorative background items (add or edit any group freely)
+decorations:
+  border:
+    material: BLACK_STAINED_GLASS_PANE
+    custom-model-data: 0
+    name: " "
+    lore: []
+    slots:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 17
+      - 18
+      - 26
+      - 27
+      - 35
+      - 36
+      - 37
+      - 39
+      - 41
+      - 43
+      - 44
+  divider:
+    material: GRAY_STAINED_GLASS_PANE
+    custom-model-data: 0
+    name: " "
+    lore: []
+    slots:
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+
+# Configurable sound feedback (set sound: "" to disable)
+sounds:
+  open:
+    sound: ITEM_ARMOR_EQUIP_DIAMOND
+    volume: 0.7
+    pitch: 1.2
+  success:
+    sound: BLOCK_GRINDSTONE_USE
+    volume: 0.9
+    pitch: 1.2
+  fail:
+    sound: BLOCK_ANVIL_BREAK
+    volume: 0.8
+    pitch: 1.0
+  protected:
+    sound: ENTITY_VILLAGER_NO
+    volume: 0.8
+    pitch: 1.0

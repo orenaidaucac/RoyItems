@@ -43,7 +43,7 @@ public class RoyPlaceholderExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getVersion() {
-        return "2026.1.15";
+        return "2026.1.16";
     }
 
     @Override
@@ -54,6 +54,46 @@ public class RoyPlaceholderExpansion extends PlaceholderExpansion {
     @Override
     public @Nullable String onPlaceholderRequest(Player player, @NotNull String params) {
         if (player == null) return "";
+
+        // %royitems_statsinv_...%
+        var statsInventoryManager = statManager != null ? statManager.getStatsInventoryManager() : null;
+        if (params.startsWith("statsinv_") && statsInventoryManager != null) {
+            String sub = params.substring(9);
+            if (sub.startsWith("used_")) {
+                String id = sub.substring(5);
+                var data = statsInventoryManager.getCachedData(player.getUniqueId(), id);
+                return data != null ? String.valueOf(data.getUsedSlotCount()) : "0";
+            }
+            if (sub.startsWith("max_")) {
+                String id = sub.substring(4);
+                var def = statsInventoryManager.getConfigManager().getDefinition(id);
+                return def != null ? String.valueOf(def.getEffectiveMaxTotal()) : "0";
+            }
+            if (sub.startsWith("total_stat_")) {
+                StatType st = StatType.fromKey(sub.substring(11));
+                if (st != null) {
+                    double sum = 0;
+                    for (var def : statsInventoryManager.getConfigManager().getAllDefinitions().values()) {
+                        var m = statsInventoryManager.computeBagStatContribution(player.getUniqueId(), def).get(st);
+                        if (m != null) sum += m.getFlat();
+                    }
+                    return df.format(sum);
+                }
+            }
+            if (sub.startsWith("stat_")) {
+                String rest = sub.substring(5);
+                for (var def : statsInventoryManager.getConfigManager().getAllDefinitions().values()) {
+                    String prefix = def.getId() + "_";
+                    if (rest.toLowerCase(java.util.Locale.ROOT).startsWith(prefix)) {
+                        StatType st = StatType.fromKey(rest.substring(prefix.length()));
+                        if (st != null) {
+                            var m = statsInventoryManager.computeBagStatContribution(player.getUniqueId(), def).get(st);
+                            return df.format(m != null ? m.getFlat() : 0.0);
+                        }
+                    }
+                }
+            }
+        }
 
         // %royitems_stat_<stat>%
         if (params.startsWith("stat_")) {

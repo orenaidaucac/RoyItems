@@ -36,3 +36,24 @@ extraction_scroll:
     chance: 100
   item-tier: rare
   version: 1
+
+gem_extraction_chisel:
+  material: SHEARS
+  name: "<gradient:#FFD166:#06D6A0>&lGem Extraction Chisel</gradient>"
+  lore:
+    - "&7Drag and drop this chisel onto a socketed"
+    - "&7RoyItems equipment to extract a Gem Stone."
+    - ""
+    - "&eExtraction Chance: &a100%"
+  lore-format: default
+  glow: true
+  consumable: false
+  remove-gems:
+    enabled: true
+    chance: 100
+    return-gem: true
+    protect-default-gems: true
+    item-whitelist: []
+    gem-whitelist: []
+  item-tier: rare
+  version: 1

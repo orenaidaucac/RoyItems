@@ -209,7 +209,14 @@ public class ItemConfigManager {
         // Mechanics
         def.setCooldown(sec.getDouble("cooldown", 0.0));
         def.setExpired(sec.getString("expired", null));
-        def.setGemSockets(sec.getStringList("gem-socket"));
+        List<String> gemSockets = sec.getStringList("gem-socket");
+        if (gemSockets.isEmpty() && sec.contains("gem-sockets")) {
+            gemSockets = sec.getStringList("gem-sockets");
+        }
+        if (gemSockets.isEmpty() && sec.contains("sockets")) {
+            gemSockets = sec.getStringList("sockets");
+        }
+        def.setGemSockets(gemSockets);
 
         // Effects
         ConfigurationSection effectsSec = sec.getConfigurationSection("effects");
@@ -348,6 +355,14 @@ public class ItemConfigManager {
             ConfigurationSection reSec = sec.getConfigurationSection("remove-enchants");
             if (reSec != null) {
                 def.setRemoveEnchantsConfig(EnchantExtractionConfig.fromConfig(reSec));
+            }
+        }
+
+        // Consumable Remove Gems (Gem Extraction)
+        if (sec.contains("remove-gems")) {
+            ConfigurationSection rgSec = sec.getConfigurationSection("remove-gems");
+            if (rgSec != null) {
+                def.setRemoveGemsConfig(com.github.orenaidaucac.royItems.socket.GemRemovalConfig.fromConfig(rgSec));
             }
         }
 
@@ -608,6 +623,23 @@ public class ItemConfigManager {
             config.set(path + ".remove-enchants.ecoenchants.type", re.getEcoTypes());
         } else {
             config.set(path + ".remove-enchants", null);
+        }
+
+        // Remove Gems (Gem Extraction)
+        if (def.getRemoveGemsConfig() != null) {
+            var rg = def.getRemoveGemsConfig();
+            config.set(path + ".remove-gems.enabled", rg.isEnabled());
+            config.set(path + ".remove-gems.chance", rg.getChance());
+            config.set(path + ".remove-gems.return-gem", rg.isReturnGem());
+            if (rg.getProtectDefaultGems() != null) {
+                config.set(path + ".remove-gems.protect-default-gems", rg.getProtectDefaultGems());
+            } else {
+                config.set(path + ".remove-gems.protect-default-gems", null);
+            }
+            config.set(path + ".remove-gems.item-whitelist", rg.getItemWhitelist().isEmpty() ? null : rg.getItemWhitelist());
+            config.set(path + ".remove-gems.gem-whitelist", rg.getGemWhitelist().isEmpty() ? null : rg.getGemWhitelist());
+        } else {
+            config.set(path + ".remove-gems", null);
         }
 
         // Bump version for LiveUpdate

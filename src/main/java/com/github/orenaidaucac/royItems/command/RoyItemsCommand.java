@@ -439,6 +439,106 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
                     }
                 }
             }
+
+            case "stats-inventories", "statsinv" -> {
+                var sim = plugin.getStatsInventoryManager();
+                if (sim == null) {
+                    plugin.getMessageManager().send(sender, "statsinv-disabled");
+                    return true;
+                }
+                if (args.length < 2) {
+                    plugin.getMessageManager().send(sender, "statsinv-command-usage");
+                    return true;
+                }
+                String action = args[1].toLowerCase(java.util.Locale.ROOT);
+                switch (action) {
+                    case "list" -> {
+                        if (!sender.hasPermission("royitems.statsinv.admin") && !sender.hasPermission("royitems.admin")) {
+                            plugin.getMessageManager().send(sender, "no-permission");
+                            return true;
+                        }
+                        var defs = sim.getConfigManager().getAllDefinitions();
+                        if (defs.isEmpty()) {
+                            plugin.getMessageManager().send(sender, "statsinv-list-empty");
+                        } else {
+                            plugin.getMessageManager().send(sender, "statsinv-list-header", java.util.Map.of("%count%", String.valueOf(defs.size())));
+                            for (var def : defs.values()) {
+                                sender.sendMessage(TextUtility.formatMessage("&7• &b" + def.getId()
+                                        + " &8(&f" + def.getItemSlots().size() + " slots, aliases: "
+                                        + String.join(", ", def.getAliases()) + "&8)"));
+                            }
+                        }
+                        return true;
+                    }
+                    case "migrate" -> {
+                        if (!sender.hasPermission("royitems.statsinv.admin") && !sender.hasPermission("royitems.admin")) {
+                            plugin.getMessageManager().send(sender, "no-permission");
+                            return true;
+                        }
+                        if (args.length < 4) {
+                            plugin.getMessageManager().send(sender, "statsinv-migrate-usage");
+                            return true;
+                        }
+                        sim.migrateStorage(sender, args[2], args[3]);
+                        return true;
+                    }
+                    case "open" -> {
+                        if (args.length < 3) {
+                            plugin.getMessageManager().send(sender, "statsinv-open-usage");
+                            return true;
+                        }
+                        String targetName = args[2];
+                        String invId = args.length >= 4 ? args[3].toLowerCase(java.util.Locale.ROOT)
+                                : sim.getConfigManager().getAllDefinitions().keySet().stream().findFirst().orElse("accessories");
+
+                        if (!(sender instanceof Player viewer)) {
+                            Player targetOnline = Bukkit.getPlayerExact(targetName);
+                            if (targetOnline == null || !targetOnline.isOnline()) {
+                                plugin.getMessageManager().send(sender, "player-not-found", java.util.Map.of("%player%", targetName));
+                                return true;
+                            }
+                            sim.openInventory(targetOnline, targetOnline.getUniqueId(), targetOnline.getName(), invId);
+                            plugin.getMessageManager().send(sender, "statsinv-opened-for-player",
+                                    java.util.Map.of("%player%", targetOnline.getName(), "%id%", invId));
+                            return true;
+                        }
+
+                        Player targetOnline = Bukkit.getPlayerExact(targetName);
+                        if (targetOnline != null) {
+                            sim.openInventory(viewer, targetOnline.getUniqueId(), targetOnline.getName(), invId);
+                            return true;
+                        }
+
+                        if (!viewer.hasPermission("royitems.statsinv.open.others") && !viewer.hasPermission("royitems.statsinv.admin")) {
+                            plugin.getMessageManager().send(viewer, "no-permission");
+                            return true;
+                        }
+
+                        // Resolve offline player UUID via storage first, fallback to Bukkit OfflinePlayer cache
+                        plugin.getPlatformScheduler().runAsync(() -> {
+                            java.util.UUID offlineId = sim.getStorage() != null ? sim.getStorage().findUuidByName(targetName) : null;
+                            if (offlineId == null) {
+                                org.bukkit.OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(targetName);
+                                if (cached != null) offlineId = cached.getUniqueId();
+                            }
+                            final java.util.UUID finalId = offlineId;
+                            plugin.getPlatformScheduler().runEntity(viewer, () -> {
+                                if (!viewer.isOnline()) return;
+                                if (finalId == null) {
+                                    plugin.getMessageManager().send(viewer, "player-not-found", java.util.Map.of("%player%", targetName));
+                                    return;
+                                }
+                                sim.openInventory(viewer, finalId, targetName, invId);
+                            });
+                        });
+                        return true;
+                    }
+                    default -> {
+                        plugin.getMessageManager().send(sender, "statsinv-command-usage");
+                        return true;
+                    }
+                }
+            }
         }
 
         sendHelp(sender);
@@ -523,7 +623,7 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
         List<String> completions = new ArrayList<>();
 
         if (args.length == 1) {
-            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy");
+            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy", "stats-inventories", "statsinv");
             for (String s : subs) {
                 if (s.startsWith(args[0].toLowerCase())) completions.add(s);
             }
@@ -566,6 +666,35 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
                 );
                 for (String m : mobTypes) {
                     if (m.toLowerCase().startsWith(args[3].toLowerCase())) completions.add(m);
+                }
+                return completions;
+            }
+        }
+
+        if (sub.equals("stats-inventories") || sub.equals("statsinv")) {
+            if (args.length == 2) {
+                for (String a : List.of("open", "list", "migrate")) {
+                    if (a.startsWith(args[1].toLowerCase())) completions.add(a);
+                }
+                return completions;
+            }
+            String act = args[1].toLowerCase();
+            if (act.equals("open")) {
+                if (args.length == 3) {
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        if (p.getName().toLowerCase().startsWith(args[2].toLowerCase())) completions.add(p.getName());
+                    }
+                    return completions;
+                }
+                if (args.length == 4 && plugin.getStatsInventoryManager() != null) {
+                    for (String id : plugin.getStatsInventoryManager().getConfigManager().getAllDefinitions().keySet()) {
+                        if (id.startsWith(args[3].toLowerCase())) completions.add(id);
+                    }
+                    return completions;
+                }
+            } else if (act.equals("migrate") && (args.length == 3 || args.length == 4)) {
+                for (String st : List.of("YAML", "SQLITE", "MYSQL")) {
+                    if (st.toLowerCase().startsWith(args[args.length - 1].toLowerCase())) completions.add(st);
                 }
                 return completions;
             }

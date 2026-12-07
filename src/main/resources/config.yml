@@ -518,6 +518,74 @@ training-dummy:
   dps-min-duration-seconds: 1.0
   session-reset-delay-seconds: 5
 
+# ==============================================================================
+# STATS INVENTORIES (VIRTUAL TALISMAN & PET BAGS)
+# Allows players to equip TALISMAN and PET items in configurable virtual GUIs.
+# ==============================================================================
+stats-inventories:
+  enabled: true
+  max-scan-depth: 10
+  # Default inventory ID opened when no [id] is passed to /ri stats-inventories open
+  default-inventory: "accessories"
+  # Parallel effectiveness with main inventory & shared duplicate-ID check
+  allow-parallel-with-main-inventory: true
+  share-duplicate-limit-with-main-inventory: false
+  # Drop virtual items on death (recommended: false)
+  drop-on-death: false
+  # Anti-combat-swap protection (0 to disable)
+  combat-cooldown-seconds: 5
+  swap-cooldown-ms: 250
+  disabled-worlds: []
+  # Audit logging to plugins/RoyItems/logs/stats-inventories-audit.log
+  audit-log: true
+  # Optional global stat caps for stats granted by stats-inventories (empty = unlimited)
+  stat-caps: {}
+  # Storage backend: YAML, SQLITE, or MYSQL
+  storage:
+    type: "YAML"
+    auto-save-interval-seconds: 60
+    sqlite:
+      file: "data/stats-inventories.db"
+    mysql:
+      host: "localhost"
+      port: 3306
+      database: "royitems"
+      username: "root"
+      password: ""
+      use-ssl: false
+      pool-size: 10
+      connection-timeout-ms: 10000
+
+# ==============================================================================
+# GEMSTONE SOCKETING & STAT BONUS DISPLAY
+# Controls how GEM_STONE stats are applied and displayed on socketed items.
+# ==============================================================================
+gem-socketing:
+  # When true, a GEM_STONE only adds stats that the target item already possesses
+  # in its base definition (e.g. a SWORD with attack-damage only receives attack-damage,
+  # ignoring max-health from the gem).
+  only-matching-base-stats: true
+  # How socketed gem bonuses are displayed next to base stats on item lore.
+  # Available placeholders: #base#, #gem#, #total#
+  stat-bonus-display:
+    enabled: true
+    flat-format: "#base# &a(+#gem#)"
+    negative-flat-format: "#base# &c(-#gem#)"
+    percent-format: "#base# &a(+#gem#%)"
+    negative-percent-format: "#base# &c(-#gem#%)"
+  # Global fallback sockets-format when a lore-format file does not define its own
+  sockets-format:
+    empty: "&8[&7◇&8] &7Empty Socket (%type%)"
+    filled: "&8[&a◆&8] &f%gem%"
+
+# ==============================================================================
+# GEMSTONE REMOVAL (CONSUMABLE remove-gems)
+# Global safety settings for CONSUMABLE items configured with `remove-gems:`.
+# ==============================================================================
+gem-removal:
+  # Protect default gems configured in item YAML (or non-registry fallback names)
+  protect-default-gems: true
+
 
 
 

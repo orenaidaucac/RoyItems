@@ -1,10 +1,14 @@
 name: RoyItems
-version: '2026.1.15'
+version: '2026.1.16'
 main: com.github.orenaidaucac.royItems.RoyItems
 api-version: '1.21'
 folia-supported: true
 description: Advanced MMORPG Custom Items Engine for Minecraft
 author: orenaidaucac
+
+libraries:
+  - org.xerial:sqlite-jdbc:3.47.2.0
+  - com.mysql:mysql-connector-j:9.1.0
 
 softdepend:
   - Vault
@@ -83,4 +87,13 @@ permissions:
     default: op
   royitems.item.expired.bypass:
     description: Bypass expiration timer countdown on custom items
+    default: op
+  royitems.statsinv.use:
+    description: Allow using stats-inventories virtual accessory bags
+    default: true
+  royitems.statsinv.admin:
+    description: Access to /ri stats-inventories admin commands
+    default: op
+  royitems.statsinv.open.others:
+    description: Allow opening and editing other players' stats-inventories
     default: op

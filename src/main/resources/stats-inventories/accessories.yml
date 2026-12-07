@@ -1,0 +1,144 @@
+# ============================================================
+# RoyItems Virtual Stats Inventory - Sample Configuration
+# Place any number of .yml files in plugins/RoyItems/stats-inventories/
+# (Subfolders are scanned recursively!)
+# ============================================================
+
+id: accessories
+# Supports legacy color codes (&a), hex (&#RRGGBB), PlaceholderAPI (%player_name%),
+# and custom resource-pack glyphs (e.g. "\uE001&fAccessory Bag").
+title: "&8✦ &bAccessory Bag &7(#used#/#max#)"
+rows: 5
+permission: "royitems.statsinv.use"
+
+# Dynamic command aliases registered without editing plugin.yml.
+# Players can run /accessories or /tui_phu_kien directly!
+aliases:
+  - accessories
+  - acc
+  - bag
+
+limits:
+  # -1 = unlimited (capped by available item-slots count)
+  max-total-items: -1
+  # Maximum items allowed per ItemType inside this bag
+  max-per-type:
+    TALISMAN: 8
+    PET: 2
+  # Whether identical item IDs can be stacked into multiple slots in this bag
+  allow-duplicate-id: false
+  # Always keep at 1 unless you want stacked accessories
+  max-amount-per-slot: 1
+
+# Optional per-bag overrides (comment out to use config.yml defaults)
+# drop-on-death: false
+# combat-cooldown-seconds: 5
+# swap-cooldown-ms: 350
+# disabled-worlds:
+#   - pvp_arena
+
+# Slots where players can place TALISMAN / PET items.
+# Supports single slot keys ("10"), comma lists ("10,11"), or ranges ("10-16").
+item-slots:
+  "10-15":
+    allowed-types: [TALISMAN]
+    max-amount: 1
+  "16":
+    allowed-types: [TALISMAN]
+    max-amount: 1
+    unlock:
+      # Supported: NONE, PERMISSION, VAULT, PLAYERPOINTS, EXCELLENTECONOMY_<CURRENCY_ID>, EXP, ITEM
+      type: VAULT
+      cost: 25000
+      locked-icon:
+        material: IRON_BARS
+        name: "&c&lLocked Talisman Slot"
+        lore:
+          - "&7Unlock this slot to equip another Talisman."
+          - "&eCost: &6#cost# #currency#"
+          - "&aClick to unlock!"
+  "19-20":
+    allowed-types: [PET]
+    max-amount: 1
+  "21":
+    allowed-types: [PET]
+    max-amount: 1
+    unlock:
+      type: PLAYERPOINTS
+      cost: 100
+      locked-icon:
+        material: BARRIER
+        name: "&c&lLocked Pet Slot"
+        lore:
+          - "&7Unlock this slot to summon another passive Pet."
+          - "&eCost: &b#cost# Points"
+          - "&aClick to unlock!"
+
+# Optional per-stat cap applied ONLY to bonuses contributed by this bag
+stat-caps:
+  CRIT_CHANCE: 30.0
+  MOVEMENT_SPEED: 40.0
+
+# Optional Resonance / Set Bonuses triggered when specific items are inside this bag
+resonance-bonuses:
+  guardian_pact:
+    display-name: "&6Guardian's Pact"
+    required-ids:
+      - guardian_talisman
+      - mini_golem_pet
+    required-count: 2
+    stats:
+      DEFENSE: 15
+      MAX_HEALTH: 20
+
+# Dynamic info icons (supports #used#, #max#, #player#, #status#, #resonance#, PlaceholderAPI)
+info-slot:
+  slot: 4
+  material: NETHER_STAR
+  name: "&e&lBag Overview"
+  glow: true
+  lore:
+    - "&7Owner: &f%player_name%"
+    - "&7Slots Used: &a#used#&7/&f#max#"
+    - "&7Resonance Sets Active: &d#resonance_count#"
+    - ""
+    - "&7Place &eTalisman &7or &bPet &7items into"
+    - "&7the open slots to gain passive stats & skills!"
+
+stats-summary-slot:
+  slot: 40
+  material: BOOK
+  name: "&b&lGranted Stats Summary"
+  lore:
+    - "#stats_summary#"
+
+set-bonus-slot:
+  slot: 41
+  material: ENCHANTED_BOOK
+  name: "&d&lResonance Bonuses"
+  lore:
+    - "#resonance_summary#"
+
+decorative-icons:
+  border:
+    slots: [0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 42, 43, 44]
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+
+sounds:
+  place:
+    sound: ENTITY_EXPERIENCE_ORB_PICKUP
+    volume: 0.7
+    pitch: 1.2
+  take:
+    sound: ITEM_ARMOR_EQUIP_GENERIC
+    volume: 0.7
+    pitch: 1.0
+  reject:
+    sound: ENTITY_VILLAGER_NO
+    volume: 0.8
+    pitch: 1.0
+  unlock:
+    sound: ENTITY_PLAYER_LEVELUP
+    volume: 0.8
+    pitch: 1.3

@@ -92,6 +92,7 @@ public class ItemDefinition {
     private VoucherCurrencyReward currencyReward = null;
     private EcoEnchantReward ecoEnchantReward = null;
     private EnchantExtractionConfig removeEnchantsConfig = null;
+    private com.github.orenaidaucac.royItems.socket.GemRemovalConfig removeGemsConfig = null;
 
     // Custom Skills (<skill_id> -> level)
     private Map<String, Integer> skills = new LinkedHashMap<>();
@@ -283,6 +284,10 @@ public class ItemDefinition {
     public EnchantExtractionConfig getRemoveEnchantsConfig() { return removeEnchantsConfig; }
     public void setRemoveEnchantsConfig(EnchantExtractionConfig removeEnchantsConfig) { this.removeEnchantsConfig = removeEnchantsConfig; }
     public boolean hasRemoveEnchants() { return removeEnchantsConfig != null && removeEnchantsConfig.isEnabled(); }
+
+    public com.github.orenaidaucac.royItems.socket.GemRemovalConfig getRemoveGemsConfig() { return removeGemsConfig; }
+    public void setRemoveGemsConfig(com.github.orenaidaucac.royItems.socket.GemRemovalConfig removeGemsConfig) { this.removeGemsConfig = removeGemsConfig; }
+    public boolean hasRemoveGems() { return removeGemsConfig != null && removeGemsConfig.isEnabled(); }
 
     public Map<String, Integer> getSkills() { return skills; }
     public void setSkills(Map<String, Integer> skills) {

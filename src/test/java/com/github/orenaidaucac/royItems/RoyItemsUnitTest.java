@@ -2184,7 +2184,7 @@ class RoyItemsUnitTest {
     void testVersionSynchronization() {
         com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion expansion =
                 new com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion(null, null, null);
-        assertEquals("2026.1.15", expansion.getVersion());
+        assertEquals("2026.1.16", expansion.getVersion());
     }
 
     @Test

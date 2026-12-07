@@ -174,6 +174,26 @@ public class ExpirationManager implements Listener {
             }
         }
 
+        // Also sanitize virtual stats-inventories
+        if (plugin != null && plugin.getStatsInventoryManager() != null) {
+            for (var entry : plugin.getStatsInventoryManager().getCachedPlayerBags(player.getUniqueId()).entrySet()) {
+                var bagData = entry.getValue();
+                boolean bagModified = false;
+                for (Integer slot : new ArrayList<>(bagData.getItems().keySet())) {
+                    ItemStack vItem = bagData.getItem(slot);
+                    if (vItem != null && isExpired(vItem, now)) {
+                        bagData.setItem(slot, null);
+                        bagModified = true;
+                        notifyExpired(player, vItem);
+                    }
+                }
+                if (bagModified) {
+                    plugin.getStatsInventoryManager().saveInventoryAsync(bagData);
+                    modified = true;
+                }
+            }
+        }
+
         if (modified) {
             refreshPlayerState(player);
         }

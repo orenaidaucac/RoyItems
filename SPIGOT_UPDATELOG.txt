@@ -1,0 +1,54 @@
+RoyItems v2026.1.15 — Update Log
+
+Added:
+- Customizable #expiration# placeholder in lore-format with full expiration-format configuration (active, expired, permanent states, custom time units, max-units, show-zero-units, #time#, #date#, date-format, and timezone — zero hardcoded text)
+- Automatic hiding of the entire #expiration# line for permanent items, with backward-compatible defaults matching previous output
+- Added expiration-format configuration guides in lore-format/_example.yml and default lore templates
+
+Changed & Fixed:
+- Closed all expiration bypasses: expired items can no longer grant stats, trigger Custom Skills, be consumed, used in Crafting Stations, or used in Vanilla crafting, anvils, grindstones, smithing, furnaces, or brewing stands
+- Added automatic expiration checks on login, /ri reload, item drop/pickup/merge, hand swaps (F), number-key swaps, inventory dragging, container open/close, inside nested Shulker Boxes and Bundles, hoppers, dispensers, item frames, armor stands, death/respawn, and world changes
+- Blocked merging stacks with different expiration times, fixed missing initial countdown lore on newly created items, and wired performance.expiration-check-interval from config.yml
+- Note: royitems.item.expired.bypass still prevents item deletion for admins, while expired items no longer apply gameplay effects
+
+---
+
+RoyItems v2026.1.14 — Update Log
+
+Added:
+- New Custom Skills placeholders: #damage#, #health#, and #max-health# (plus #self-health#, #self-max-health#, #target-health#, #target-max-health#) for formulas, chances, conditions, effects, and messages
+  - Adapts automatically to the trigger (attack vs. taking damage vs. non-damage triggers) and updates dynamically after modifydamage
+- New #skills# placeholder in lore-format to automatically display all skills on an item in declaration order (with multi-line description support, clean hiding when empty, and backward compatibility with #skill-<id>#)
+- Added clear #skills# and skill-format configuration guides in lore-format/_example.yml, default lore templates, and custom-skills/_example-skill.yml
+- New mythicmobskills (alias: mmskills) effect to run MythicMobs skills from RoyItems items (- mmskills{s=<id>})
+  - Optional soft-dependency (supports MythicMobs 5.12.1+ / 5.14.0; safely disabled with one warning if MythicMobs is not installed)
+  - Passes player caster, targets/locations, power, and skill level (royitems_level), refreshes on MythicMobs reload, prevents cross-plugin loops, and records damage on Training Dummies
+
+Changed & Fixed:
+- Fixed Training Dummy DPS tracking for Custom Skills (ranged skills, rapid repeat hits, AoE, projectiles, lightning, explosions, modifydamage, and MythicMobs skills are now recorded accurately instead of being replaced by a melee hit)
+- Upgraded Training Dummy DPS to an isolated per-player sliding window (configurable in config.yml under training-dummy: dps-window-seconds, dps-min-duration-seconds, session-reset-delay-seconds) so multiple players never mix stats and DPS resets cleanly after combat ends
+
+---
+
+RoyItems v2026.1.13 — Update Log
+
+Added:
+- Standalone Custom Skills Engine (plugins/RoyItems/custom-skills/) — zero MythicMobs required
+  - Item triggers (onAttack, onDamaged, onRightClick, onShiftRightClick, onLeftClick, onShiftLeftClick, onConsume, onUse, onKill, onShoot, onEquip, onUnequip, onTimer, etc.)
+  - Mechanics for damage, healing, status effects, movement, projectiles, particles, sounds, lightning, and meta-skills
+  - Caster, target, trigger, and inline conditions, targeters, and #level# math formulas
+  - Dynamic lore integration via #skill-<id># placeholder and skill-format templates
+- Auto-maintained reference file: custom-skills/_example-skill.yml (regenerated and verified on startup and /ri reload)
+- Recursive subfolder scanning for both custom-skills/ and crafting-station/
+
+Changed & Improved:
+- Migrated Training Dummies (/ri dummy spawn) from packet entities to real server entities (LivingEntity + TextDisplay)
+- Added scoped local spawn-bypass for Training Dummies (safe with doMobSpawning=false and WorldGuard without affecting other mobs)
+- Added multi-layer dummy protection (AI/movement/physics/interaction/damage/death/void/portal), chunk orphan cleanup, and rate-limited self-healing (up to 3 respawns/10s, 30s backoff)
+- PacketEvents and ProtocolLib are no longer required for Training Dummies (used only for Damage Heart Particle suppression)
+- Full Folia region-scheduler compatibility for the new real-entity Training Dummy system
+
+---
+
+Enjoying RoyItems?
+If this plugin helps your server, please consider leaving a 5-star review on SpigotMC — your feedback means a lot and helps keep updates coming!

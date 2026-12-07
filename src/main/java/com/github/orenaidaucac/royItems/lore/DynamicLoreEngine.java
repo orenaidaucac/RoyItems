@@ -319,6 +319,9 @@ public class DynamicLoreEngine {
                 : new ArrayList<>(def.getLore());
 
         List<String> socketLines = generateSocketLines(def, slottedSockets, format);
+        Map<StatType, StatModifier> gemStatBonuses = collectMatchingGemStats(def, slottedSockets);
+        Map<Attribute, StatModifier> gemAttrBonuses = collectMatchingGemVanillaAttrs(def, slottedSockets);
+        LoreFormat.GemStatDisplayConfig gemDisplay = getGemStatDisplayConfig();
         List<String> reqLines = generateRequirementLines(def, format);
         List<String> enchLines = generateEnchantmentLines(def, format, activeEnchants);
         List<String> setLines = generateSetLoreLines(def, isSetBonusActive, player);
@@ -339,9 +342,16 @@ public class DynamicLoreEngine {
             }
 
             if (trimmed.equalsIgnoreCase("#stats#") || trimmed.equalsIgnoreCase("%stats%")) {
-                processed.addAll(generateStatLines(def, format));
+                processed.addAll(generateStatLines(def, format, gemStatBonuses, gemAttrBonuses, gemDisplay));
             } else if (trimmed.equalsIgnoreCase("#sockets#") || trimmed.equalsIgnoreCase("%sockets%")) {
                 processed.addAll(socketLines);
+            } else if (rawLine.contains("#sockets#") || rawLine.contains("%sockets%")) {
+                if (!socketLines.isEmpty()) {
+                    String joined = String.join(", ", socketLines);
+                    processed.add(replaceGeneralPlaceholders(
+                            rawLine.replace("#sockets#", joined).replace("%sockets%", joined),
+                            def, expireTimestamp, format, isSetBonusActive, player));
+                }
             } else if (trimmed.equalsIgnoreCase("#requirements#") || trimmed.equalsIgnoreCase("%requirements%")) {
                 processed.addAll(reqLines);
             } else if (trimmed.equalsIgnoreCase("#enchantments#") || trimmed.equalsIgnoreCase("%enchantments%")) {
@@ -389,7 +399,8 @@ public class DynamicLoreEngine {
                 StatModifier mod = findStatModifier(def, key);
                 if (mod != null && !mod.isEmpty()) {
                     String displayName = findStatDisplayName(key, format);
-                    String statLine = format.formatStatLine(key, displayName, mod, df);
+                    StatModifier gemMod = findGemBonusForStatKey(key, gemStatBonuses, gemAttrBonuses);
+                    String statLine = format.formatStatLineWithGem(key, displayName, mod, gemMod, df, gemDisplay);
                     if (statLine != null && !statLine.isEmpty()) {
                         processed.add(statLine);
                     }
@@ -418,7 +429,8 @@ public class DynamicLoreEngine {
                     String line = rawLine;
                     for (String key : statKeysInLine) {
                         StatModifier mod = findStatModifier(def, key);
-                        String val = format.formatStatValue(key, mod, df);
+                        StatModifier gemMod = findGemBonusForStatKey(key, gemStatBonuses, gemAttrBonuses);
+                        String val = format.formatStatValueWithGem(key, mod, gemMod, df, gemDisplay);
                         line = line.replace("#" + key + "#", val != null ? val : "");
                         line = line.replace("#" + key.toUpperCase() + "#", val != null ? val : "");
                         line = line.replace("%" + key + "%", val != null ? val : "");
@@ -957,7 +969,10 @@ public class DynamicLoreEngine {
         return null;
     }
 
-    private List<String> generateStatLines(ItemDefinition def, LoreFormat format) {
+    private List<String> generateStatLines(ItemDefinition def, LoreFormat format,
+                                           Map<StatType, StatModifier> gemStats,
+                                           Map<Attribute, StatModifier> gemVanillaAttrs,
+                                           LoreFormat.GemStatDisplayConfig gemDisplay) {
         List<String> lines = new ArrayList<>();
         if (def == null) return lines;
 
@@ -968,7 +983,9 @@ public class DynamicLoreEngine {
                 StatModifier mod = entry.getValue();
                 if (mod == null || mod.isEmpty()) continue;
 
-                String line = format.formatStatLine(type.getKey(), type.getDefaultDisplayName(), mod, df);
+                StatModifier gemMod = gemStats != null ? gemStats.get(type) : null;
+                String line = format.formatStatLineWithGem(
+                        type.getKey(), type.getDefaultDisplayName(), mod, gemMod, df, gemDisplay);
                 if (line != null && !line.isEmpty()) {
                     lines.add(line);
                 }
@@ -983,7 +1000,9 @@ public class DynamicLoreEngine {
                 if (mod == null || mod.isEmpty()) continue;
 
                 String attrKey = attr.getKey().getKey();
-                String line = format.formatStatLine(attrKey, formatAttributeName(attr), mod, df);
+                StatModifier gemMod = gemVanillaAttrs != null ? gemVanillaAttrs.get(attr) : null;
+                String line = format.formatStatLineWithGem(
+                        attrKey, formatAttributeName(attr), mod, gemMod, df, gemDisplay);
                 if (line != null && !line.isEmpty()) {
                     lines.add(line);
                 }
@@ -1007,19 +1026,124 @@ public class DynamicLoreEngine {
         return lines;
     }
 
+    private boolean isOnlyMatchingBaseStatsEnabled() {
+        if (plugin == null || plugin.getConfig() == null) return true;
+        return plugin.getConfig().getBoolean("gem-socketing.only-matching-base-stats", true);
+    }
+
+    private LoreFormat.GemStatDisplayConfig getGemStatDisplayConfig() {
+        if (plugin == null || plugin.getConfig() == null) {
+            return LoreFormat.GemStatDisplayConfig.defaults();
+        }
+        var sec = plugin.getConfig().getConfigurationSection("gem-socketing.stat-bonus-display");
+        if (sec == null) {
+            return LoreFormat.GemStatDisplayConfig.defaults();
+        }
+        return new LoreFormat.GemStatDisplayConfig(
+                sec.getBoolean("enabled", true),
+                sec.getString("flat-format", "#base# &a(+#gem#)"),
+                sec.getString("negative-flat-format", "#base# &c(-#gem#)"),
+                sec.getString("percent-format", "#base# &a(+#gem#%)"),
+                sec.getString("negative-percent-format", "#base# &c(-#gem#%)")
+        );
+    }
+
+    private Map<StatType, StatModifier> collectMatchingGemStats(ItemDefinition baseDef, List<String> slottedSockets) {
+        Map<StatType, StatModifier> result = new EnumMap<>(StatType.class);
+        if (baseDef == null || slottedSockets == null || slottedSockets.isEmpty() || registry == null) {
+            return result;
+        }
+        boolean onlyMatchingBase = isOnlyMatchingBaseStatsEnabled();
+        for (String rawGem : slottedSockets) {
+            if (rawGem == null || rawGem.isBlank()) continue;
+            ItemDefinition gemDef = com.github.orenaidaucac.royItems.socket.GemSocketManager
+                    .resolveGemDefinition(registry, rawGem);
+            if (gemDef == null || gemDef.getGemStats() == null) continue;
+            for (Map.Entry<StatType, StatModifier> entry : gemDef.getGemStats().entrySet()) {
+                if (onlyMatchingBase) {
+                    StatModifier baseMod = baseDef.getStats() != null ? baseDef.getStats().get(entry.getKey()) : null;
+                    if (baseMod == null || baseMod.isEmpty()) continue;
+                }
+                result.computeIfAbsent(entry.getKey(), k -> new StatModifier(0, 0)).add(entry.getValue());
+            }
+        }
+        return result;
+    }
+
+    private Map<Attribute, StatModifier> collectMatchingGemVanillaAttrs(ItemDefinition baseDef, List<String> slottedSockets) {
+        Map<Attribute, StatModifier> result = new HashMap<>();
+        if (baseDef == null || slottedSockets == null || slottedSockets.isEmpty() || registry == null) {
+            return result;
+        }
+        boolean onlyMatchingBase = isOnlyMatchingBaseStatsEnabled();
+        for (String rawGem : slottedSockets) {
+            if (rawGem == null || rawGem.isBlank()) continue;
+            ItemDefinition gemDef = com.github.orenaidaucac.royItems.socket.GemSocketManager
+                    .resolveGemDefinition(registry, rawGem);
+            if (gemDef == null || gemDef.getVanillaAttributes() == null) continue;
+            for (Map.Entry<Attribute, StatModifier> entry : gemDef.getVanillaAttributes().entrySet()) {
+                if (onlyMatchingBase) {
+                    StatModifier baseMod = baseDef.getVanillaAttributes() != null
+                            ? baseDef.getVanillaAttributes().get(entry.getKey()) : null;
+                    if (baseMod == null || baseMod.isEmpty()) continue;
+                }
+                result.computeIfAbsent(entry.getKey(), k -> new StatModifier(0, 0)).add(entry.getValue());
+            }
+        }
+        return result;
+    }
+
+    private StatModifier findGemBonusForStatKey(String key,
+                                                Map<StatType, StatModifier> gemStats,
+                                                Map<Attribute, StatModifier> gemVanillaAttrs) {
+        if (key == null) return null;
+        StatType st = StatType.fromKey(key);
+        if (st != null && gemStats != null) {
+            return gemStats.get(st);
+        }
+        if (gemVanillaAttrs != null) {
+            for (Map.Entry<Attribute, StatModifier> entry : gemVanillaAttrs.entrySet()) {
+                if (entry.getKey().getKey().getKey().equalsIgnoreCase(key)) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
     private List<String> generateSocketLines(ItemDefinition def, List<String> slottedSockets, LoreFormat format) {
         List<String> lines = new ArrayList<>();
         if (def == null || def.getGemSockets() == null || def.getGemSockets().isEmpty()) return lines;
 
-        String emptyTpl = format != null && format.getSocketEmpty() != null ? format.getSocketEmpty() : "&8[&7◇&8] &7Empty Socket (%type%)";
-        String filledTpl = format != null && format.getSocketFilled() != null ? format.getSocketFilled() : "&8[&a◆&8] &f%gem%";
+        String emptyTpl = "&8[&7◇&8] &7Empty Socket (%type%)";
+        String filledTpl = "&8[&a◆&8] &f%gem%";
+        if (plugin != null && plugin.getConfig() != null) {
+            emptyTpl = plugin.getConfig().getString("gem-socketing.sockets-format.empty",
+                    plugin.getConfig().getString("sockets-format.empty", emptyTpl));
+            filledTpl = plugin.getConfig().getString("gem-socketing.sockets-format.filled",
+                    plugin.getConfig().getString("sockets-format.filled", filledTpl));
+        }
+        if (format != null) {
+            if (format.hasCustomSocketEmpty() && format.getSocketEmpty() != null) {
+                emptyTpl = format.getSocketEmpty();
+            }
+            if (format.hasCustomSocketFilled() && format.getSocketFilled() != null) {
+                filledTpl = format.getSocketFilled();
+            }
+        }
 
         for (int i = 0; i < def.getGemSockets().size(); i++) {
             String socketType = def.getGemSockets().get(i);
             String slottedGem = (slottedSockets != null && i < slottedSockets.size()) ? slottedSockets.get(i) : null;
             if (slottedGem != null && !slottedGem.isEmpty()) {
-                lines.add(filledTpl.replace("%gem%", slottedGem).replace("#gem#", slottedGem)
-                        .replace("%name%", slottedGem).replace("#name#", slottedGem)
+                String gemDisplay = slottedGem;
+                ItemDefinition gemDef = com.github.orenaidaucac.royItems.socket.GemSocketManager
+                        .resolveGemDefinition(registry, slottedGem);
+                if (gemDef != null && gemDef.getName() != null && !gemDef.getName().isBlank()) {
+                    gemDisplay = gemDef.getName();
+                }
+                lines.add(filledTpl.replace("%gem%", gemDisplay).replace("#gem#", gemDisplay)
+                        .replace("%name%", gemDisplay).replace("#name#", gemDisplay)
                         .replace("%type%", socketType).replace("#type#", socketType));
             } else {
                 lines.add(emptyTpl.replace("%type%", socketType).replace("#type#", socketType));

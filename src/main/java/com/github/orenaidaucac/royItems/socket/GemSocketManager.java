@@ -61,11 +61,32 @@ public class GemSocketManager {
         return socketType.toUpperCase().contains(gemTypeId.toUpperCase());
     }
 
+    public static ItemDefinition resolveGemDefinition(ItemRegistry registry, String rawEntry) {
+        if (registry == null || rawEntry == null || rawEntry.isBlank()) return null;
+        ItemDefinition direct = registry.get(ItemType.GEM_STONE, rawEntry);
+        if (direct != null) return direct;
+        for (ItemDefinition candidate : registry.getByType(ItemType.GEM_STONE)) {
+            if (candidate.getName() != null && candidate.getName().equalsIgnoreCase(rawEntry)) {
+                return candidate;
+            }
+            if (candidate.getGemId() != null && candidate.getGemId().equalsIgnoreCase(rawEntry)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
     /**
      * Sockets a gem stone into a target item stack.
      */
     public boolean socketGem(Player player, ItemStack targetItem, ItemStack gemItem) {
         if (targetItem == null || gemItem == null) return false;
+        if (targetItem.getAmount() > 1) {
+            if (player != null) {
+                player.sendMessage(TextUtility.formatMessage("&cYou can only socket gems onto a single item at a time!"));
+            }
+            return false;
+        }
         if (!pdcManager.isRoyItem(targetItem) || !pdcManager.isRoyItem(gemItem)) return false;
 
         ItemType gemType = pdcManager.getType(gemItem);
@@ -95,8 +116,8 @@ public class GemSocketManager {
             return false;
         }
 
-        // Slot the gem
-        slotted.set(slotIndex, gemDef.getName() != null && !gemDef.getName().isEmpty() ? gemDef.getName() : gemDef.getId());
+        // Slot the gem using canonical gem ID so StatManager & LoreEngine always resolve stats reliably
+        slotted.set(slotIndex, gemDef.getId());
 
         // Update target item
         pdcManager.updateSockets(targetItem, String.join(";;", slotted));

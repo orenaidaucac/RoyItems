@@ -1,0 +1,178 @@
+[CENTER]
+[IMG]YOUR_HERO_BANNER_URL_HERE[/IMG]
+
+[SIZE=6][B][COLOR=#3B82F6]Roy[/COLOR][COLOR=#F59E0B]Items[/COLOR][/B][/SIZE]
+[SIZE=4][B][COLOR=#14B8A6]Advanced MMORPG Custom Items, Stats & Crafting Engine[/COLOR][/B][/SIZE]
+
+[SIZE=3][B]Minecraft 1.21.4+ / 1.21.11+[/B]  •  [B]Paper • Purpur • Folia • Leaf[/B]  •  [B]Java 21+[/B]  •  [B]0 Required Dependencies[/B][/SIZE]
+
+[COLOR=#64748B]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/COLOR]
+[/CENTER]
+
+[SIZE=5][B][COLOR=#3B82F6]✦ Overview[/COLOR][/B][/SIZE]
+
+[B]RoyItems[/B] is a standalone, modular MMORPG custom items and attributes engine built on modern Paper APIs and PersistentDataContainer (PDC) storage — with [B]zero required dependencies[/B] and [B]zero NMS reflection[/B].
+
+Whether you run an RPG realm, SkyBlock network, or survival server, RoyItems gives administrators full control over custom gear, deterministic combat formulas, crafting stations, and live item updates without restarting or stalling your server tick.
+
+[SIZE=5][B][COLOR=#14B8A6]✦ Core Features[/COLOR][/B][/SIZE]
+
+[B][COLOR=#F59E0B]Items, Stats & Combat[/COLOR][/B]
+[LIST]
+[*][B]14 Item Archetypes:[/B] [ICODE]SWORD[/ICODE], [ICODE]ARMOR[/ICODE], [ICODE]BOW[/ICODE], [ICODE]CROSSBOW[/ICODE], [ICODE]STAFF[/ICODE], [ICODE]TOOL[/ICODE], [ICODE]GEM_STONE[/ICODE], [ICODE]CONSUMABLE[/ICODE], [ICODE]MATERIAL[/ICODE], [ICODE]OFF_HAND[/ICODE], [ICODE]WING[/ICODE], [ICODE]VOUCHER[/ICODE], [ICODE]PET[/ICODE], and [ICODE]TALISMAN[/ICODE] — each with slot validation and dedicated mechanics.
+[*][B]17 Built-in RPG Stats:[/B] Flat and percentage scaling ([ICODE]attack-damage[/ICODE], [ICODE]arrow-damage[/ICODE], [ICODE]max-health[/ICODE], [ICODE]attack-speed[/ICODE], [ICODE]crit-rate[/ICODE], [ICODE]crit-damage[/ICODE], [ICODE]defense[/ICODE], [ICODE]pvp-damage[/ICODE], [ICODE]pve-damage[/ICODE], [ICODE]pvp-defense[/ICODE], [ICODE]pve-defense[/ICODE], [ICODE]damage-reduction[/ICODE], [ICODE]armor[/ICODE], [ICODE]armor-toughness[/ICODE], [ICODE]knockback-resistance[/ICODE], [ICODE]movement-speed[/ICODE], and [ICODE]mine-radius[/ICODE]).
+[*][B]3 Defense Modes:[/B] Choose between [ICODE]MMORPG[/ICODE] diminishing returns, [ICODE]SIMPLE[/ICODE] mitigation, or [ICODE]CUSTOM_LIMIT[/ICODE] capped reduction in [ICODE]config.yml[/ICODE], including MythicMobs skill mitigation.
+[*][B]Dynamic Lore, Sets & Gem Socketing:[/B] Real-time MiniMessage and Hex lore templates, active/inactive [ICODE]#set#[/ICODE] armor bonuses, and drag-and-drop gem sockets.
+[*][B]2D Custom Armor & Models:[/B] Native Minecraft 1.21+ Equippable component support for custom resource packs and Nexo armor models.
+[/LIST]
+
+[B][COLOR=#F59E0B]Progression, Mining & Economy[/COLOR][/B]
+[LIST]
+[*][B]Wide-Area Horizontal Mining (3×3 to 11×11):[/B] Strict 2D horizontal slicing with ghost-block prevention, [ICODE]ExtraStorage[/ICODE] direct batch deposits, and [ICODE]AdvancedOreGen[/ICODE] in-place regeneration.
+[*][B]Animated Title Vouchers:[/B] Interactive right-click vouchers with rolling title animations, sounds, particles, console commands, and atomic refunds across [ICODE]Vault[/ICODE], [ICODE]PlayerPoints[/ICODE], and [ICODE]ExcellentEconomy[/ICODE].
+[*][B]Custom Crafting Stations:[/B] Multi-page GUI crafting stations with custom item/currency costs and direct NPC triggers ([ICODE]Citizens[/ICODE], [ICODE]FancyNpcs[/ICODE], [ICODE]PhoenixNPCs[/ICODE]).
+[*][B]Custom Durability & Item Expiration:[/B] Track custom durability independently and configure timed items with an admin bypass permission.
+[/LIST]
+
+[B][COLOR=#F59E0B]Administration, Performance & Safety[/COLOR][/B]
+[LIST]
+[*][B]In-Game GUI Editor:[/B] Browse, inspect, and configure items and crafting stations directly in-game via [ICODE]/ri editor[/ICODE].
+[*][B]Chunked Hot-Reload LiveUpdate:[/B] Running [ICODE]/ri reload[/ICODE] updates online inventories, armor slots, offhands, and enderchests while preserving enchantments, gems, and durability.
+[*][B]Packet-Based Training Dummies:[/B] Spawn virtual DPS dummies ([ICODE]/ri dummy spawn[/ICODE]) with floating combat holograms and zero entity ticking overhead.
+[*][B]Folia & Multi-Thread Ready:[/B] Region-aware scheduling ([ICODE]PlatformScheduler[/ICODE]) and async config parsing keep your server responsive under load.
+[*][B]Anti-Exploit Protection:[/B] Blocks unauthorized anvil, grindstone, and smithing table exploits on custom RPG gear.
+[*][B]7 Built-in Languages:[/B] Ready-to-use localization files for [ICODE]en-US[/ICODE], [ICODE]vi-VN[/ICODE], [ICODE]de-DE[/ICODE], [ICODE]es-ES[/ICODE], [ICODE]ja-JP[/ICODE], [ICODE]ko-KR[/ICODE], and [ICODE]ru-RU[/ICODE].
+[/LIST]
+
+[SIZE=5][B][COLOR=#8B5CF6]✦ Commands & Permissions[/COLOR][/B][/SIZE]
+
+Main command: [ICODE]/royitems[/ICODE] (alias: [ICODE]/ri[/ICODE]). Click below to expand the full command and permission reference:
+
+[SPOILER=Commands — /royitems (/ri)]
+[LIST]
+[*][ICODE]/ri help [page][/ICODE] — View interactive command help. ([I]Permission:[/I] [ICODE]royitems.command.help[/ICODE])
+[*][ICODE]/ri reload[/ICODE] — Reload configs, items, lore formats, languages, and trigger LiveUpdate. ([I]Permission:[/I] [ICODE]royitems.command.reload[/ICODE])
+[*][ICODE]/ri editor[/ICODE] — Open the In-Game GUI Item & Station Editor. ([I]Permission:[/I] [ICODE]royitems.command.editor[/ICODE])
+[*][ICODE]/ri checkupdate[/ICODE] — Check Modrinth for new RoyItems releases. ([I]Permission:[/I] [ICODE]royitems.command.checkupdate[/ICODE])
+[*][ICODE]/ri give <player|all> <type> <id> [amount][/ICODE] — Give custom items to a player or all online players. ([I]Permission:[/I] [ICODE]royitems.command.give[/ICODE])
+[*][ICODE]/ri take <player|all> <type> <id> [amount][/ICODE] — Remove custom items from a player or all online players. ([I]Permission:[/I] [ICODE]royitems.command.take[/ICODE])
+[*][ICODE]/ri drop <player|all> <type> <id> [amount][/ICODE] — Drop custom items at a player's location. ([I]Permission:[/I] [ICODE]royitems.command.drop[/ICODE])
+[*][ICODE]/ri drop <world> <x> <y> <z> <type> <id> [amount][/ICODE] — Drop custom items at exact coordinates. ([I]Permission:[/I] [ICODE]royitems.command.drop[/ICODE])
+[*][ICODE]/ri station open <id> [player][/ICODE] — Open a Crafting Station GUI for yourself or another player. ([I]Permission:[/I] [ICODE]royitems.command.station.open[/ICODE])
+[*][ICODE]/ri station list[/ICODE] — Open the Crafting Station list GUI (or list in console). ([I]Permission:[/I] [ICODE]royitems.command.station.list[/ICODE])
+[*][ICODE]/ri station create <id>[/ICODE] — Create a new crafting station YAML template. ([I]Permission:[/I] [ICODE]royitems.command.station.create[/ICODE])
+[*][ICODE]/ri station delete <id>[/ICODE] — Permanently delete a crafting station and its YAML file. ([I]Permission:[/I] [ICODE]royitems.command.station.delete[/ICODE])
+[*][ICODE]/ri dummy spawn <id> [mob_type][/ICODE] — Spawn a packet-based DPS training dummy at your target block. ([I]Permission:[/I] [ICODE]royitems.command.dummy[/ICODE])
+[*][ICODE]/ri dummy despawn <id|all>[/ICODE] — Despawn a specific training dummy or all active dummies. ([I]Permission:[/I] [ICODE]royitems.command.dummy[/ICODE])
+[/LIST]
+[/SPOILER]
+
+[SPOILER=Permissions & Dynamic Permission Stats]
+[B]Administrative & Command Nodes:[/B]
+[LIST]
+[*][ICODE]royitems.admin[/ICODE] (Default: [ICODE]op[/ICODE]) — Full access to all RoyItems commands, GUI editor, and bypasses.
+[*][ICODE]royitems.command.help[/ICODE] (Default: [ICODE]true[/ICODE]) — Access to [ICODE]/ri help[/ICODE].
+[*][ICODE]royitems.command.reload[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri reload[/ICODE].
+[*][ICODE]royitems.command.editor[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri editor[/ICODE].
+[*][ICODE]royitems.command.checkupdate[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri checkupdate[/ICODE].
+[*][ICODE]royitems.command.give[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri give[/ICODE].
+[*][ICODE]royitems.command.take[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri take[/ICODE].
+[*][ICODE]royitems.command.drop[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri drop[/ICODE].
+[*][ICODE]royitems.command.station[/ICODE] (Default: [ICODE]op[/ICODE]) — Parent permission for all [ICODE]/ri station[/ICODE] commands.
+[*][ICODE]royitems.command.station.open[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri station open[/ICODE].
+[*][ICODE]royitems.command.station.list[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri station list[/ICODE].
+[*][ICODE]royitems.command.station.create[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri station create[/ICODE].
+[*][ICODE]royitems.command.station.delete[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri station delete[/ICODE].
+[*][ICODE]royitems.command.dummy[/ICODE] (Default: [ICODE]op[/ICODE]) — Access to [ICODE]/ri dummy spawn[/ICODE] and [ICODE]despawn[/ICODE].
+[*][ICODE]royitems.item.expired.bypass[/ICODE] (Default: [ICODE]op[/ICODE]) — Bypass expiration countdown on timed custom items.
+[*][ICODE]royitems.station.<station_id>[/ICODE] (Configurable) — Required to open a specific crafting station when configured.
+[*][ICODE]royitems.item.use.<type>.<id>[/ICODE] (Configurable) — Required to wield or consume an item when configured.
+[/LIST]
+
+[B]Dynamic Permission Stats (e.g., via LuckPerms):[/B]
+[CODE]royitems.player.stats.<stat>.<value>    # Flat bonus (e.g., royitems.player.stats.defense.25)
+royitems.player.stats.<stat>.<value>%   # Percent bonus (e.g., royitems.player.stats.crit-rate.15%)[/CODE]
+[/SPOILER]
+
+[SIZE=5][B][COLOR=#3B82F6]✦ Supported Plugins (0 Required)[/COLOR][/B][/SIZE]
+
+[B]Required Dependencies:[/B] [COLOR=#14B8A6][B]None[/B][/COLOR] — RoyItems runs 100% standalone out of the box.
+[B]Optional Soft-Dependencies & Hooks:[/B] When installed, RoyItems automatically detects and hooks into the following plugins:
+
+[SPOILER=View All 23 Supported Optional Integrations & Official Links]
+[B][COLOR=#F59E0B]Economy & Currencies[/COLOR][/B]
+[LIST]
+[*][URL=https://www.spigotmc.org/resources/vault.34315/][B]Vault[/B][/URL] — Server economy balances, crafting costs, and voucher rewards.
+[*][URL=https://www.spigotmc.org/resources/playerpoints.80745/][B]PlayerPoints[/B][/URL] — Point currency transactions, vouchers, and crafting costs.
+[*][URL=https://www.spigotmc.org/resources/excellenteconomy.84121/][B]ExcellentEconomy[/B][/URL] — Multi-currency balances and voucher rewards.
+[/LIST]
+
+[B][COLOR=#F59E0B]Packets, Placeholders & Permissions[/COLOR][/B]
+[LIST]
+[*][URL=https://modrinth.com/plugin/packetevents][B]PacketEvents[/B][/URL] — High-speed packet handling and client-side equipment sync.
+[*][URL=https://github.com/dmulloy2/ProtocolLib/releases][B]ProtocolLib[/B][/URL] — Packet-based training dummies and inventory title handling.
+[*][URL=https://placeholderapi.com/downloads/][B]PlaceholderAPI[/B][/URL] — Built-in [ICODE]%royitems_...%[/ICODE] placeholders and lore/command parsing.
+[*][URL=https://luckperms.net/download][B]LuckPerms[/B][/URL] — Dynamic permission-based player stats and group inheritance.
+[/LIST]
+
+[B][COLOR=#F59E0B]RPG, Skills & Enchantments[/COLOR][/B]
+[LIST]
+[*][URL=https://mythiccraft.io/index.php?resources/mythicmobs.1/][B]MythicMobs[/B][/URL] — Mitigate incoming Mythic skill damage with RoyItems defense formulas.
+[*][URL=https://www.spigotmc.org/resources/mmocore.70575/][B]MMOCore[/B][/URL] — Level and class requirement checks.
+[*][URL=https://modrinth.com/plugin/auraskills][B]AuraSkills[/B][/URL] — Skill level requirements and RPG stat synchronization.
+[*][URL=https://github.com/Auxilor/EcoEnchants/releases][B]EcoEnchants[/B][/URL] — Resolves custom enchantments inside [ICODE]#enchantments#[/ICODE] lore.
+[/LIST]
+
+[B][COLOR=#F59E0B]Custom Models, Textures & Heads[/COLOR][/B]
+[LIST]
+[*][URL=https://nexomc.com/products/nexo][B]Nexo[/B][/URL] — Custom item models, glyph GUI titles, and 2D Equippable armor models.
+[*][URL=https://itemsadder.com/][B]ItemsAdder[/B][/URL] — Custom item models, blocks, and furniture compatibility.
+[*][URL=https://github.com/oraxen/oraxen/releases][B]Oraxen[/B][/URL] — Custom item resolution and model pack IDs.
+[*][URL=https://www.spigotmc.org/resources/head-database.14280/][B]HeadDatabase[/B][/URL] — Custom player heads for GUI menus and crafting stations.
+[/LIST]
+
+[B][COLOR=#F59E0B]NPCs (Crafting Station Triggers)[/COLOR][/B]
+[LIST]
+[*][URL=https://citizensnpcs.co/][B]Citizens[/B][/URL] — Open crafting stations by right-clicking configured NPCs.
+[*][URL=https://modrinth.com/plugin/fancynpcs][B]FancyNpcs[/B][/URL] — Open crafting stations via FancyNpcs interaction packets.
+[*][URL=https://www.phoenixplugins.com/product/phoenix-npcs][B]PhoenixNPCs[/B][/URL] — Open crafting stations by interacting with PhoenixNPCs.
+[/LIST]
+
+[B][COLOR=#F59E0B]Storage, Generators & World[/COLOR][/B]
+[LIST]
+[*][URL=https://modrinth.com/project/extrastorage-plugin][B]ExtraStorage[/B][/URL] — Direct memory drop deposits for [ICODE]mine-radius[/ICODE] and station ingredients.
+[*][URL=https://www.spigotmc.org/resources/advancedoregen.40527/][B]AdvancedOreGen[/B][/URL] — In-place ore regeneration during wide-area SkyBlock mining.
+[*][URL=https://enginehub.org/worldguard][B]WorldGuard[/B][/URL], [URL=https://enginehub.org/worldedit][B]WorldEdit[/B][/URL], [URL=https://modrinth.com/plugin/fastasyncworldedit][B]FastAsyncWorldEdit[/B][/URL] — Listed as optional [ICODE]softdepend[/ICODE] hooks.
+[/LIST]
+[/SPOILER]
+
+[SIZE=5][B][COLOR=#14B8A6]✦ Quick Installation[/COLOR][/B][/SIZE]
+
+[LIST=1]
+[*]Ensure your server runs [B]Java 21+[/B] and [B]Paper, Purpur, Folia, or Leaf (Minecraft 1.21.4+)[/B].
+[*]Download [ICODE]RoyItems-2026.1.16.jar[/ICODE] and place it in your server's [ICODE]plugins/[/ICODE] folder.
+[*][I](Optional)[/I] Install any soft-dependency plugins you want to integrate (e.g., Vault, Nexo, ExtraStorage, PlaceholderAPI).
+[*]Start or restart your server to generate default configurations in [ICODE]plugins/RoyItems/[/ICODE].
+[*]Customize items via YAML or in-game with [ICODE]/ri editor[/ICODE], then apply changes live using [ICODE]/ri reload[/ICODE].
+[/LIST]
+
+[CENTER]
+[COLOR=#64748B]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/COLOR]
+
+[SIZE=5][B][COLOR=#8B5CF6]✦ Community, Source & Live Metrics[/COLOR][/B][/SIZE]
+
+[URL=https://discord.gg/zNpkXGFQRS][IMG]https://i.imgur.com/61AJVlc.png[/IMG][/URL]  [URL=https://github.com/orenaidaucac/RoyItems][IMG]https://i.imgur.com/7HdemV1.png[/IMG][/URL]
+
+[B]Need help or want to suggest a feature?[/B]
+[URL=https://discord.gg/zNpkXGFQRS]Join our Discord Community[/URL]  •  [URL=https://github.com/orenaidaucac/RoyItems]GitHub Repository & Issue Tracker[/URL]
+
+[URL=https://bstats.org/plugin/bukkit/RoyItems/34832][IMG]https://bstats.org/signatures/bukkit/RoyItems.svg[/IMG][/URL]
+
+[COLOR=#64748B]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/COLOR]
+
+[SIZE=4][B][COLOR=#F59E0B]★ Enjoying RoyItems? ★[/COLOR][/B][/SIZE]
+If RoyItems helps power your server, please consider leaving a [B]5-star review[/B]!
+If you encounter a bug or need configuration assistance, please reach out on [URL=https://discord.gg/zNpkXGFQRS][B]Discord[/B][/URL] or [URL=https://github.com/orenaidaucac/RoyItems][B]GitHub[/B][/URL] before leaving a review so we can help you right away.
+
+[SIZE=2][COLOR=#64748B]Crafted for Minecraft Server Creators by orenaidaucac[/COLOR][/SIZE]
+[/CENTER]

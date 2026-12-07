@@ -265,4 +265,24 @@ public class ItemPDCManager {
         meta.getPersistentDataContainer().set(KEY_VERSION, PersistentDataType.INTEGER, newVersion);
         item.setItemMeta(meta);
     }
+
+    public static String serializeItemToBase64(ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        try {
+            byte[] bytes = item.serializeAsBytes();
+            return java.util.Base64.getEncoder().encodeToString(bytes);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static ItemStack deserializeItemFromBase64(String base64) {
+        if (base64 == null || base64.isBlank()) return null;
+        try {
+            byte[] bytes = java.util.Base64.getDecoder().decode(base64.trim());
+            return ItemStack.deserializeBytes(bytes);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
 }

@@ -302,16 +302,38 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
         PlayerInventory inv = player.getInventory();
 
         // Equipment slots matching StatManager slot rules
-        collectItemSkills(player, inv.getItemInMainHand(), EquipmentSlot.HAND, false, highestLevels);
-        collectItemSkills(player, inv.getItemInOffHand(), EquipmentSlot.OFF_HAND, false, highestLevels);
-        collectItemSkills(player, inv.getHelmet(), EquipmentSlot.HEAD, false, highestLevels);
-        collectItemSkills(player, inv.getChestplate(), EquipmentSlot.CHEST, false, highestLevels);
-        collectItemSkills(player, inv.getLeggings(), EquipmentSlot.LEGS, false, highestLevels);
-        collectItemSkills(player, inv.getBoots(), EquipmentSlot.FEET, false, highestLevels);
+        collectItemSkills(player, inv.getItemInMainHand(), EquipmentSlot.HAND, false, false, highestLevels);
+        collectItemSkills(player, inv.getItemInOffHand(), EquipmentSlot.OFF_HAND, false, false, highestLevels);
+        collectItemSkills(player, inv.getHelmet(), EquipmentSlot.HEAD, false, false, highestLevels);
+        collectItemSkills(player, inv.getChestplate(), EquipmentSlot.CHEST, false, false, highestLevels);
+        collectItemSkills(player, inv.getLeggings(), EquipmentSlot.LEGS, false, false, highestLevels);
+        collectItemSkills(player, inv.getBoots(), EquipmentSlot.FEET, false, false, highestLevels);
 
         // Passive inventory items (TALISMAN)
+        Set<String> mainPassiveIds = new HashSet<>();
         for (ItemStack item : inv.getStorageContents()) {
-            collectItemSkills(player, item, null, true, highestLevels);
+            collectItemSkills(player, item, null, true, false, highestLevels);
+            if (item != null && !item.getType().isAir()) {
+                String id = plugin.getItemPDCManager().getId(item);
+                ItemType type = plugin.getItemPDCManager().getType(item);
+                if (id != null && type != null && type.isInventoryPassive()) {
+                    mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+
+        // Virtual Stats Inventories (TALISMAN & PET bags)
+        var statsInvMgr = plugin.getStatsInventoryManager();
+        if (statsInvMgr != null && statsInvMgr.isEnabled()) {
+            boolean allowDupMain = statsInvMgr.isAllowDuplicateWithMainInventory();
+            for (ItemStack vItem : statsInvMgr.getAllCachedItems(player.getUniqueId())) {
+                if (vItem == null || vItem.getType().isAir()) continue;
+                String vId = plugin.getItemPDCManager().getId(vItem);
+                if (!allowDupMain && vId != null && mainPassiveIds.contains(vId.toLowerCase(Locale.ROOT))) {
+                    continue;
+                }
+                collectItemSkills(player, vItem, null, false, true, highestLevels);
+            }
         }
 
         EnumMap<SkillTriggerType, Map<String, PlayerSkillIndex.ActiveSkillEntry>> byTrigger = new EnumMap<>(SkillTriggerType.class);
@@ -327,13 +349,15 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
         playerIndex.updatePlayer(player.getUniqueId(), byTrigger, Collections.unmodifiableMap(highestLevels));
     }
 
-    private void collectItemSkills(Player player, ItemStack item, EquipmentSlot slot, boolean passiveOnly, Map<String, Integer> out) {
+    private void collectItemSkills(Player player, ItemStack item, EquipmentSlot slot, boolean passiveOnly, boolean allowVirtual, Map<String, Integer> out) {
         if (item == null || item.getType().isAir()) return;
         if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(plugin.getItemPDCManager(), item)) return;
         String id = plugin.getItemPDCManager().getId(item);
         ItemType type = plugin.getItemPDCManager().getType(item);
         if (id == null || type == null) return;
-        if (passiveOnly) {
+        if (allowVirtual) {
+            if (type != ItemType.TALISMAN && type != ItemType.PET) return;
+        } else if (passiveOnly) {
             if (!type.isInventoryPassive()) return;
         } else {
             if (!type.isValidEquipmentSlot(slot, item.getType()) && type != ItemType.CONSUMABLE) return;

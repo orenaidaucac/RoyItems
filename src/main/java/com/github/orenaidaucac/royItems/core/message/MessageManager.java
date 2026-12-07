@@ -206,7 +206,7 @@ public class MessageManager {
         // 4. Construct migration snippet preserving comments and indentation
         StringBuilder snippet = new StringBuilder();
         snippet.append("\n  # ----------------------------------------------------------------------------\n");
-        snippet.append("  # Automatically migrated keys (RoyItems v2026.1.15)\n");
+        snippet.append("  # Automatically migrated keys (RoyItems v2026.1.16)\n");
         snippet.append("  # ----------------------------------------------------------------------------\n");
 
         for (String key : missingKeys) {

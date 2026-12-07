@@ -77,6 +77,8 @@ public final class RoyItems extends JavaPlugin {
     private com.github.orenaidaucac.royItems.dummy.DummyManager dummyManager;
     private com.github.orenaidaucac.royItems.extraction.ExtractionManager extractionManager;
     private com.github.orenaidaucac.royItems.skill.SkillManager skillManager;
+    private com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager;
+    private com.github.orenaidaucac.royItems.socket.GemRemovalManager gemRemovalManager;
     private final java.util.concurrent.atomic.AtomicLong activeReloadGeneration = new java.util.concurrent.atomic.AtomicLong(0L);
 
     public static RoyItems getInstance() {
@@ -89,6 +91,8 @@ public final class RoyItems extends JavaPlugin {
     public com.github.orenaidaucac.royItems.dummy.DummyManager getDummyManager() { return dummyManager; }
     public com.github.orenaidaucac.royItems.extraction.ExtractionManager getExtractionManager() { return extractionManager; }
     public com.github.orenaidaucac.royItems.skill.SkillManager getSkillManager() { return skillManager; }
+    public com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager getStatsInventoryManager() { return statsInventoryManager; }
+    public com.github.orenaidaucac.royItems.socket.GemRemovalManager getGemRemovalManager() { return gemRemovalManager; }
     public ItemRegistry getItemRegistry() { return itemRegistry; }
     public ItemBuilder getItemBuilder() { return itemBuilder; }
     public ItemConfigManager getItemConfigManager() { return itemConfigManager; }
@@ -212,6 +216,16 @@ public final class RoyItems extends JavaPlugin {
         this.extractionManager = new com.github.orenaidaucac.royItems.extraction.ExtractionManager(
                 this, itemRegistry, itemPDCManager, dynamicLoreEngine, integrationManager, messageManager);
 
+        // 9.7. Gem Stone Removal System
+        this.gemRemovalManager = new com.github.orenaidaucac.royItems.socket.GemRemovalManager(
+                this, itemRegistry, itemPDCManager, itemBuilder, dynamicLoreEngine, messageManager, statManager);
+
+        // 9.8. Virtual Stats Inventories System
+        this.statsInventoryManager = new com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager(
+                this, itemRegistry, itemPDCManager, itemBuilder, integrationManager);
+        this.statsInventoryManager.initialize();
+        this.statManager.setStatsInventoryManager(this.statsInventoryManager);
+
         // 10. Update Checker (Asynchronous & Admin-Only Notification)
         this.updateChecker = new UpdateChecker(this, platformScheduler);
         this.updateChecker.checkForUpdates(null);
@@ -298,6 +312,13 @@ public final class RoyItems extends JavaPlugin {
         // 4.8. Cleanup Enchantment Extraction System
         if (extractionManager != null) {
             extractionManager.closeAll();
+        }
+        if (gemRemovalManager != null) {
+            gemRemovalManager.closeAll();
+            gemRemovalManager.loadConfig();
+        }
+        if (statsInventoryManager != null) {
+            statsInventoryManager.shutdown();
         }
 
         // 5. Cleanup Player Stat Attribute Modifiers
@@ -539,6 +560,13 @@ public final class RoyItems extends JavaPlugin {
             dummyManager.cleanup();
             dummyManager.initialize();
         }
+        if (gemRemovalManager != null) {
+            gemRemovalManager.closeAll();
+            gemRemovalManager.loadConfig();
+        }
+        if (statsInventoryManager != null) {
+            statsInventoryManager.reload();
+        }
 
         // Recalculate stats immediately when LiveUpdate will not run
         boolean willRunLiveUpdate = liveUpdateService != null
@@ -599,7 +627,11 @@ public final class RoyItems extends JavaPlugin {
             pm.registerEvents(new com.github.orenaidaucac.royItems.skill.ItemSkillListener(this, skillManager), this);
         }
         pm.registerEvents(new GemSocketListener(gemSocketManager, itemPDCManager, statManager), this);
+        pm.registerEvents(new com.github.orenaidaucac.royItems.socket.GemRemovalListener(this, gemRemovalManager, itemPDCManager, itemRegistry), this);
         pm.registerEvents(new com.github.orenaidaucac.royItems.extraction.EnchantExtractionListener(extractionManager, itemPDCManager, itemRegistry), this);
+        if (statsInventoryManager != null) {
+            pm.registerEvents(new com.github.orenaidaucac.royItems.statsinv.StatsInventoryListener(statsInventoryManager), this);
+        }
         pm.registerEvents(voucherManager, this);
         pm.registerEvents(new SpecialItemListener(itemPDCManager, itemRegistry, cooldownManager, requirementChecker, integrationManager, voucherManager), this);
         this.itemProtectionListener = new ItemProtectionListener(itemPDCManager, itemRegistry, messageManager);

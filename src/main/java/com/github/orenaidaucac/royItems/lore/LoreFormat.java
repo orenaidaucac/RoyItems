@@ -26,6 +26,26 @@ public class LoreFormat {
     // Sockets formatting
     private String socketEmpty = "&8[&7◇&8] &7Empty Socket (%type%)";
     private String socketFilled = "&8[&a◆&8] &f%gem%";
+    private boolean customSocketEmpty = false;
+    private boolean customSocketFilled = false;
+
+    public record GemStatDisplayConfig(
+            boolean enabled,
+            String flatFormat,
+            String negativeFlatFormat,
+            String percentFormat,
+            String negativePercentFormat
+    ) {
+        public static GemStatDisplayConfig defaults() {
+            return new GemStatDisplayConfig(
+                    true,
+                    "#base# &a(+#gem#)",
+                    "#base# &c(-#gem#)",
+                    "#base# &a(+#gem#%)",
+                    "#base# &c(-#gem#%)"
+            );
+        }
+    }
 
     // Requirements formatting
     private String reqLevel = "&cRequires Level: &f%level%";
@@ -103,6 +123,8 @@ public class LoreFormat {
         this.durabilityFormat = other.durabilityFormat;
         this.socketEmpty = other.socketEmpty;
         this.socketFilled = other.socketFilled;
+        this.customSocketEmpty = other.customSocketEmpty;
+        this.customSocketFilled = other.customSocketFilled;
         this.skillDefaultFormat = other.skillDefaultFormat != null ? new ArrayList<>(other.skillDefaultFormat) : new ArrayList<>();
         for (Map.Entry<String, List<String>> e : other.customSkillFormats.entrySet()) {
             this.customSkillFormats.put(e.getKey(), new ArrayList<>(e.getValue()));
@@ -159,9 +181,11 @@ public class LoreFormat {
 
     public String getSocketEmpty() { return socketEmpty; }
     public void setSocketEmpty(String socketEmpty) { this.socketEmpty = socketEmpty; }
+    public boolean hasCustomSocketEmpty() { return customSocketEmpty; }
 
     public String getSocketFilled() { return socketFilled; }
     public void setSocketFilled(String socketFilled) { this.socketFilled = socketFilled; }
+    public boolean hasCustomSocketFilled() { return customSocketFilled; }
 
     public String getReqLevel() { return reqLevel; }
     public void setReqLevel(String reqLevel) { this.reqLevel = reqLevel; }
@@ -409,6 +433,93 @@ public class LoreFormat {
         return formatStatValue(null, mod, df);
     }
 
+    public String formatStatLineWithGem(String statKey,
+                                        String defaultDisplayName,
+                                        StatModifier baseMod,
+                                        StatModifier gemMod,
+                                        DecimalFormat df,
+                                        GemStatDisplayConfig gemDisplay) {
+        if (gemMod == null || gemMod.isEmpty() || gemDisplay == null || !gemDisplay.enabled()) {
+            return formatStatLine(statKey, defaultDisplayName, baseMod, df);
+        }
+        String formattedCombined = formatStatValueWithGem(statKey, baseMod, gemMod, df, gemDisplay);
+        if (formattedCombined == null) {
+            return formatStatLine(statKey, defaultDisplayName, baseMod, df);
+        }
+        StatDisplayConfig custom = customStats.get(statKey.toLowerCase());
+        String name = (custom != null && custom.getName() != null) ? custom.getName() : defaultDisplayName;
+        String symbol = (custom != null) ? custom.getSymbol() : "";
+
+        boolean hasFlat = Math.abs(baseMod.getFlat()) > 0.00001;
+        boolean hasPct = Math.abs(baseMod.getPercent()) > 0.00001;
+        String tpl;
+        if (hasFlat || !hasPct) {
+            double val = baseMod.getFlat();
+            if (val >= 0) {
+                tpl = (custom != null && custom.getPositive() != null) ? custom.getPositive() : posStat;
+            } else {
+                tpl = (custom != null && custom.getNegative() != null) ? custom.getNegative()
+                        : (custom != null && custom.getPositive() != null ? adaptToNegative(custom.getPositive()) : negStat);
+            }
+            // If percent-only on base? handled below
+            if (!hasFlat && hasPct) {
+                tpl = posPctStat;
+            }
+            if (hasPct && !hasFlat) {
+                // fallthrough handled in hasPct branch
+            }
+            return applyStatPlaceholders(tpl, statKey, name, symbol, formattedCombined, val);
+        } else {
+            double pctVal = baseMod.getPercentValue();
+            if (pctVal >= 0) {
+                if (custom != null && custom.getPercentagePositive() != null) tpl = custom.getPercentagePositive();
+                else if (custom != null && custom.getPositive() != null) tpl = adaptToPercentage(custom.getPositive());
+                else tpl = posPctStat;
+            } else {
+                if (custom != null && custom.getPercentageNegative() != null) tpl = custom.getPercentageNegative();
+                else if (custom != null && custom.getNegative() != null) tpl = adaptToPercentage(custom.getNegative());
+                else if (custom != null && custom.getPositive() != null) tpl = adaptToNegative(adaptToPercentage(custom.getPositive()));
+                else tpl = negPctStat;
+            }
+            // Remove trailing % from template if formattedCombined already has %
+            String rendered = applyStatPlaceholders(tpl, statKey, name, symbol, formattedCombined, pctVal);
+            return rendered.replace("%%", "%");
+        }
+    }
+
+    public String formatStatValueWithGem(String key,
+                                         StatModifier baseMod,
+                                         StatModifier gemMod,
+                                         DecimalFormat df,
+                                         GemStatDisplayConfig gemDisplay) {
+        if (baseMod == null || baseMod.isEmpty()) return null;
+        if (gemMod == null || gemMod.isEmpty() || gemDisplay == null || !gemDisplay.enabled()) {
+            return formatStatValue(key, baseMod, df);
+        }
+        boolean hasFlat = Math.abs(baseMod.getFlat()) > 0.00001;
+        boolean hasPct = Math.abs(baseMod.getPercent()) > 0.00001;
+        boolean gemHasFlat = Math.abs(gemMod.getFlat()) > 0.00001;
+        boolean gemHasPct = Math.abs(gemMod.getPercent()) > 0.00001;
+
+        if (hasFlat && gemHasFlat) {
+            String baseStr = df.format(Math.abs(baseMod.getFlat()));
+            double gemVal = gemMod.getFlat();
+            String gemStr = df.format(Math.abs(gemVal));
+            String totalStr = df.format(Math.abs(baseMod.getFlat() + gemVal));
+            String fmt = gemVal >= 0 ? gemDisplay.flatFormat() : gemDisplay.negativeFlatFormat();
+            return fmt.replace("#base#", baseStr).replace("#gem#", gemStr).replace("#total#", totalStr);
+        }
+        if (hasPct && gemHasPct) {
+            String baseStr = df.format(Math.abs(baseMod.getPercentValue())) + "%";
+            double gemPct = gemMod.getPercentValue();
+            String gemStr = df.format(Math.abs(gemPct));
+            String totalStr = df.format(Math.abs(baseMod.getPercentValue() + gemPct)) + "%";
+            String fmt = gemPct >= 0 ? gemDisplay.percentFormat() : gemDisplay.negativePercentFormat();
+            return fmt.replace("#base#", baseStr).replace("#gem#", gemStr).replace("#total#", totalStr);
+        }
+        return formatStatValue(key, baseMod, df);
+    }
+
     public String formatStatValue(String key, StatModifier mod, DecimalFormat df) {
         if (mod == null || mod.isEmpty()) return null;
 
@@ -535,8 +646,14 @@ public class LoreFormat {
         // Sockets format
         ConfigurationSection socketSec = config.getConfigurationSection("sockets-format");
         if (socketSec != null) {
-            lf.setSocketEmpty(socketSec.getString("empty", lf.getSocketEmpty()));
-            lf.setSocketFilled(socketSec.getString("filled", lf.getSocketFilled()));
+            if (socketSec.contains("empty")) {
+                lf.setSocketEmpty(socketSec.getString("empty", lf.getSocketEmpty()));
+                lf.customSocketEmpty = true;
+            }
+            if (socketSec.contains("filled")) {
+                lf.setSocketFilled(socketSec.getString("filled", lf.getSocketFilled()));
+                lf.customSocketFilled = true;
+            }
         }
 
         // Requirements format

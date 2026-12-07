@@ -598,6 +598,29 @@ public class LiveUpdateService {
             }
         }
 
+        // 4. Virtual Stats Inventories (TALISMAN & PET bags)
+        if (statManager != null
+                && statManager.getStatsInventoryManager() != null
+                && statManager.getStatsInventoryManager().isEnabled()) {
+            var statsInvMgr = statManager.getStatsInventoryManager();
+            for (var bagData : statsInvMgr.getCachedPlayerBags(player.getUniqueId()).values()) {
+                boolean bagChanged = false;
+                for (Integer slot : new ArrayList<>(bagData.getItems().keySet())) {
+                    ItemStack current = bagData.getItem(slot);
+                    if (current == null || current.getType().isAir() || !current.hasItemMeta()) continue;
+                    ItemStack updated = updateItemInternal(current, player, failCounter, rebuiltCounter);
+                    if (updated != current) {
+                        bagData.setItem(slot, updated);
+                        bagChanged = true;
+                        invCount++;
+                    }
+                }
+                if (bagChanged) {
+                    statsInvMgr.saveInventoryAsync(bagData);
+                }
+            }
+        }
+
         return invCount;
     }
 

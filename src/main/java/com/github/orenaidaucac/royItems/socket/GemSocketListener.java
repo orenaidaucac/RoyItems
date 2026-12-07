@@ -29,6 +29,12 @@ public class GemSocketListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSocketClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (event.getClickedInventory() == null) return;
+        // Avoid interfering with custom plugin GUIs (e.g., TriumphGUI / RoyItems menus)
+        if (!(event.getClickedInventory() instanceof org.bukkit.inventory.PlayerInventory)
+                && event.getView().getTopInventory().getHolder() != null) {
+            return;
+        }
 
         ItemStack cursor = event.getCursor();
         ItemStack target = event.getCurrentItem();
@@ -42,6 +48,7 @@ public class GemSocketListener implements Listener {
 
         // Check if target is a RoyItem with sockets and neither item is expired
         if (!pdcManager.isRoyItem(target)) return;
+        if (pdcManager.getType(target) == ItemType.GEM_STONE) return;
         if (com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, cursor)
                 || com.github.orenaidaucac.royItems.mechanics.ExpirationManager.isExpired(pdcManager, target)) {
             return;
@@ -62,9 +69,8 @@ public class GemSocketListener implements Listener {
                 } else {
                     player.setItemOnCursor(null);
                 }
-                // Refresh target slot
+                // Refresh target slot & sync stats immediately
                 event.setCurrentItem(target);
-                // Recalculate player stats
                 statManager.recalculate(player);
             }
         }

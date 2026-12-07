@@ -28,6 +28,10 @@ stat-format:
 
 bar: "&8&m------------------------"
 
+sockets-format:
+  empty: "&8[&7◇&8] &7Empty Socket (%type%)"
+  filled: "&8[&a◆&8] &f%gem%"
+
 # Custom Skill formatting (#name#, #level#, #chance#, #cooldown#, #description#, #calc:<expr>#)
 # Per-skill overrides go under skill-format.custom.<skill_id> (see _example.yml)
 skill-format:
