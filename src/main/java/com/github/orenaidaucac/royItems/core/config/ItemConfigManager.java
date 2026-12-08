@@ -62,6 +62,7 @@ public class ItemConfigManager {
         saveDefaultItemFile("GEM_STONE.yml");
         saveDefaultItemFile("WING.yml");
         saveDefaultItemFile("TALISMAN.yml");
+        saveDefaultItemFile("PET.yml");
         saveDefaultItemFile("CONSUMABLE.yml");
         saveDefaultItemFile("VOUCHER.yml");
 
@@ -363,6 +364,14 @@ public class ItemConfigManager {
             ConfigurationSection rgSec = sec.getConfigurationSection("remove-gems");
             if (rgSec != null) {
                 def.setRemoveGemsConfig(com.github.orenaidaucac.royItems.socket.GemRemovalConfig.fromConfig(rgSec));
+            }
+        }
+
+        // Optional Cosmetic PET overrides
+        if (sec.contains("cosmetic")) {
+            ConfigurationSection cosSec = sec.getConfigurationSection("cosmetic");
+            if (cosSec != null) {
+                def.setCosmeticOverride(com.github.orenaidaucac.royItems.pet.PetCosmeticOverride.fromConfig(cosSec));
             }
         }
 

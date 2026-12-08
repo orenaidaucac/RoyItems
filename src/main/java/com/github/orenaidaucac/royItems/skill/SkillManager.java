@@ -309,17 +309,32 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
         collectItemSkills(player, inv.getLeggings(), EquipmentSlot.LEGS, false, false, highestLevels);
         collectItemSkills(player, inv.getBoots(), EquipmentSlot.FEET, false, false, highestLevels);
 
-        // Passive inventory items (TALISMAN)
+        // Passive inventory items (TALISMAN & PET)
+        int maxMainPets = plugin.getConfig().getInt("pet-stats.max-active-in-main-inventory", -1);
+        boolean allowDupMainPetId = plugin.getConfig().getBoolean("pet-stats.allow-duplicate-id-in-main-inventory", false);
         Set<String> mainPassiveIds = new HashSet<>();
+        Set<String> seenMainPetIds = new HashSet<>();
+        int activeMainPets = 0;
+
         for (ItemStack item : inv.getStorageContents()) {
-            collectItemSkills(player, item, null, true, false, highestLevels);
-            if (item != null && !item.getType().isAir()) {
-                String id = plugin.getItemPDCManager().getId(item);
-                ItemType type = plugin.getItemPDCManager().getType(item);
-                if (id != null && type != null && type.isInventoryPassive()) {
-                    mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
+            if (item == null || item.getType().isAir()) continue;
+            String id = plugin.getItemPDCManager().getId(item);
+            ItemType type = plugin.getItemPDCManager().getType(item);
+            if (id == null || type == null || !type.isInventoryPassive()) continue;
+
+            if (type == ItemType.PET) {
+                String lowerId = id.toLowerCase(Locale.ROOT);
+                if (!allowDupMainPetId && !seenMainPetIds.add(lowerId)) {
+                    continue;
                 }
+                if (maxMainPets >= 0 && activeMainPets >= maxMainPets) {
+                    continue;
+                }
+                activeMainPets++;
             }
+
+            collectItemSkills(player, item, null, true, false, highestLevels);
+            mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
         }
 
         // Virtual Stats Inventories (TALISMAN & PET bags)

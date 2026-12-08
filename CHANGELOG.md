@@ -1,5 +1,62 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.18] - 2026-12-08
+
+### 🚀 Fixed
+* **Minecraft 1.21.9+ / 26.2 (Leaf / Paper) Particle Compatibility:**
+  * Fixed `IllegalArgumentException: missing required data class java.lang.Float` when Custom Skills (`particlering`, `particlesphere`, `particle`, etc.) or Cosmetic PETs spawn particles requiring extra data (`Float`, `Integer`, `Color`, `DustOptions`, `DustTransition`, or `Trail`).
+  * Added automatic safe default particle data resolution and exception protection so timer-based and combat skill tasks never crash or spam console warnings.
+
+---
+
+## [2026.1.17] - 2026-12-08
+
+### 🌟 Highlights
+* **Cosmetic `PET` Companions (10 Built-in Animations):** Valid equipped `PET` items (in main inventory or `stats-inventories`) now render as smooth, non-persistent `ItemDisplay` companions orbiting, floating, or trailing around players—purely cosmetic with zero combat or stat interference.
+* **Fixed `PET` Passive Stats, Skills & Effects Parity:** `PET` items now grant stats, Custom Skills, and potion effects consistently across both main inventory storage and `stats-inventories`, matching `TALISMAN` behavior without double-counting.
+
+### ✨ Added
+* **Cosmetic `PET` Display System (`cosmetic-pets` in `config.yml` & `pet-animations/`):**
+  * **10 Ready-to-Use Animations:** `SHOULDER_FLOAT`, `HALO_SPIN`, `ORBIT`, `LOYAL_TRAIL`, `SPIRAL`, `FIGURE_EIGHT`, `WING_FORMATION`, `FLUTTER`, `HOP_COMPANION`, and `CONVOY_CHAIN`, plus unlimited custom animations in `plugins/RoyItems/pet-animations/` (with recursive subfolder scanning and `_example-animation.yml`).
+  * **Multi-PET Smart Formation & Smooth States:** Displays up to `max-visible-pets` (default `3`) with automatic spacing scaled to each PET's size, smooth transitions across idle, walk, sprint, jump/fall, swim, Elytra, vehicles, sleep, sneak, and teleportation, plus per-PET `cosmetic:` overrides in `item/PET.yml` (includes sample `guardian_cub`).
+  * **Player Customization Menu (`/pet` / `/ri pet`):** TriumphGUI menu and quick subcommands (`scale`, `animation`, `toggle`, `others`, `names`, `side`, `showcase`) allowing players to adjust scale within Admin bounds (`0.5`–`1.5`, step `0.1`), choose animations (with optional `royitems.pet.animation.<id>` rank permissions), switch left/right shoulder, toggle floating `TextDisplay` names, cycle cosmetic PET skins, hide in combat, or enable FPS performance mode—persisted in your configured `YAML`, `SQLITE`, or `MYSQL` storage.
+  * **Reactive Visuals & Performance Protection:** Skill activation reactions, idle emotes (including looking toward combat targets), `ItemTier` rarity glow/particles, `disabled-worlds`, automatic hiding in Spectator/Invisible/Vanish, TPS/viewer-based Auto-Throttle, orphan entity cleanup, full Folia compatibility, and new PlaceholderAPI placeholders (`%royitems_pet_visible_count%`, `%royitems_pet_animation%`, `%royitems_pet_scale%`, `%royitems_pet_enabled%`).
+* **7-Language Localization:** Added all new Cosmetic PET messages and GUI labels across `de-DE`, `en-US`, `es-ES`, `ja-JP`, `ko-KR`, `ru-RU`, and `vi-VN` without overwriting existing server translations.
+
+### 🚀 Improved & Fixed
+* **Fixed `PET` Buffing in Main Inventory & `stats-inventories`:**
+  * Unified `PET` with `TALISMAN` as a passive inventory & gear type across stat calculation, Custom Skills, and potion effects (`pet-stats` config added for `max-active-in-main-inventory` and `allow-duplicate-id-in-main-inventory`), ensuring `max-health` and other stats stack cleanly onto existing player stats and never double-count between main inventory and `stats-inventories`.
+
+---
+
+## [2026.1.16] - 2026-12-08
+
+### 🌟 Highlights
+* **Virtual Stats Inventories (`stats-inventories/`):** Create unlimited virtual accessory bags where players can store `TALISMAN` and `PET` items to gain passive stats, Resonance set bonuses, and Custom Skills—alongside main inventory support.
+* **Consumable Gem Removal (`remove-gems`) & Customizable GUI:** Drag and drop `CONSUMABLE` gem extractors onto socketed gear to safely remove `GEM_STONE`s with configurable return chances and a fully customizable GUI (`gui/remove-gems-gui.yml`).
+* **Upgraded Gem Socketing Lore & Base-Stat Matching:** Fixed `#sockets#` lore display, fixed gem stat resolution, and added `#base# (+#gem#)` stat bonus formatting where gems only boost stats the base item already possesses.
+
+### ✨ Added
+* **Virtual Stats Inventories System (`plugins/RoyItems/stats-inventories/`):**
+  * Supports unlimited bag configs organized in recursive subfolders (includes sample `accessories.yml`).
+  * Dynamic shortcut command aliases (e.g. `/accessories`, `/acc`, `/bag`) without editing `plugin.yml`, plus `/ri stats-inventories open <player> [id]` (supports console and admin offline inspection), `list`, and `migrate <YAML|SQLITE|MYSQL> <YAML|SQLITE|MYSQL>`.
+  * Three storage backends (`YAML`, `SQLITE`, `MYSQL`) with Base64 item preservation, username rename sync, optimistic locking, and anti-dupe protection across simultaneous viewers.
+  * Configurable per-slot unlock requirements (`PERMISSION`, `VAULT`, `PLAYERPOINTS`, `EXCELLENTECONOMY_<ID>`, `EXP`, `ITEM`), bag-level `stat-caps`, `resonance-bonuses`, combat/swap cooldowns, `disabled-worlds`, `drop-on-death`, audit logging, custom sounds/particles, PlaceholderAPI support in titles/icons, and `%royitems_statsinv_*%` placeholders.
+  * Full integration with item Expiration, LiveUpdate, and `custom-skills/_example-skill.yml` documentation.
+* **Gem Stone Removal (`remove-gems`) for `CONSUMABLE` Items:**
+  * Configure `remove-gems` (`enabled`, `chance`, `return-gem`, `protect-default-gems`, `item-whitelist`, `gem-whitelist`) on any `CONSUMABLE`, with a ready-to-use `gem_extraction_chisel` example in `item/CONSUMABLE.yml`.
+  * Added `gui/remove-gems-gui.yml` to customize layout, pagination, preview item, gem icons, decorations, placeholders, and sounds with zero hardcoded UI.
+* **Gem Socketing Display Config (`gem-socketing` in `config.yml`):**
+  * Added `only-matching-base-stats`, `stat-bonus-display` (`flat-format`, `negative-flat-format`, `percent-format`, `negative-percent-format`), and global fallback `sockets-format`.
+* **Complete 7-Language Localization:** Added all new virtual inventory and gem removal messages across `de-DE`, `en-US`, `es-ES`, `ja-JP`, `ko-KR`, `ru-RU`, and `vi-VN` without overwriting existing translations.
+
+### 🚀 Improved & Fixed
+* **Fixed `#sockets#` Lore & Gem Stat Calculation:**
+  * Item configs now accept both `gem-socket` and `gem-sockets` / `sockets`, and `lore-format/default.yml` includes `sockets-format` by default so `#sockets#` renders reliably out of the box (both standalone and inline).
+  * Fixed socketed `GEM_STONE`s with custom display names failing to grant stats, prevented socketing onto stacked target items (`amount > 1`), and ensured gem stats only apply to matching base stats on the target item (`#base# (+#gem#)`).
+
+---
+
 ## [2026.1.15] - 2026-12-02
 
 ### 🌟 Highlights

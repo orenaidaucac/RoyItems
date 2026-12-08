@@ -1,5 +1,5 @@
 name: RoyItems
-version: '2026.1.16'
+version: '2026.1.18'
 main: com.github.orenaidaucac.royItems.RoyItems
 api-version: '1.21'
 folia-supported: true
@@ -96,4 +96,10 @@ permissions:
     default: op
   royitems.statsinv.open.others:
     description: Allow opening and editing other players' stats-inventories
+    default: op
+  royitems.pet.use:
+    description: Allows customizing personal cosmetic PET display settings
+    default: true
+  royitems.pet.admin:
+    description: Allows bypassing cosmetic PET animation permissions
     default: op

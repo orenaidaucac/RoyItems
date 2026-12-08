@@ -1,0 +1,14 @@
+guardian_cub:
+  material: WOLF_SPAWN_EGG
+  name: "&6&lGuardian Cub Pet"
+  lore:
+    - "&7Keep this loyal companion in your inventory"
+    - "&7or Accessory Bag to gain passive stats."
+  lore-format: default
+  stats:
+    max-health: 25
+    attack-damage: 5
+  gem-socket:
+    - "1"
+  item-tier: rare
+  version: 1

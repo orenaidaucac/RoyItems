@@ -19,11 +19,16 @@ public class PotionEffectManager {
     private final ItemRegistry registry;
     private final ItemPDCManager pdcManager;
     private final PlatformScheduler scheduler;
+    private com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager;
 
     public PotionEffectManager(ItemRegistry registry, ItemPDCManager pdcManager, PlatformScheduler scheduler) {
         this.registry = registry;
         this.pdcManager = pdcManager;
         this.scheduler = scheduler;
+    }
+
+    public void setStatsInventoryManager(com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager) {
+        this.statsInventoryManager = statsInventoryManager;
     }
 
     public void startTask() {
@@ -54,6 +59,13 @@ public class PotionEffectManager {
         // 4. Inventory storage for INV slot
         for (ItemStack item : inv.getStorageContents()) {
             checkAndApply(player, item, "INV");
+        }
+
+        // 5. Virtual Stats Inventories (TALISMAN & PET bags)
+        if (statsInventoryManager != null && statsInventoryManager.isEnabled()) {
+            for (ItemStack vItem : statsInventoryManager.getAllCachedItems(player.getUniqueId())) {
+                checkAndApply(player, vItem, "INV");
+            }
         }
     }
 

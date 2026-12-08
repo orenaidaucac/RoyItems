@@ -79,6 +79,7 @@ public final class RoyItems extends JavaPlugin {
     private com.github.orenaidaucac.royItems.skill.SkillManager skillManager;
     private com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager statsInventoryManager;
     private com.github.orenaidaucac.royItems.socket.GemRemovalManager gemRemovalManager;
+    private com.github.orenaidaucac.royItems.pet.CosmeticPetManager cosmeticPetManager;
     private final java.util.concurrent.atomic.AtomicLong activeReloadGeneration = new java.util.concurrent.atomic.AtomicLong(0L);
 
     public static RoyItems getInstance() {
@@ -93,6 +94,7 @@ public final class RoyItems extends JavaPlugin {
     public com.github.orenaidaucac.royItems.skill.SkillManager getSkillManager() { return skillManager; }
     public com.github.orenaidaucac.royItems.statsinv.StatsInventoryManager getStatsInventoryManager() { return statsInventoryManager; }
     public com.github.orenaidaucac.royItems.socket.GemRemovalManager getGemRemovalManager() { return gemRemovalManager; }
+    public com.github.orenaidaucac.royItems.pet.CosmeticPetManager getCosmeticPetManager() { return cosmeticPetManager; }
     public ItemRegistry getItemRegistry() { return itemRegistry; }
     public ItemBuilder getItemBuilder() { return itemBuilder; }
     public ItemConfigManager getItemConfigManager() { return itemConfigManager; }
@@ -225,6 +227,12 @@ public final class RoyItems extends JavaPlugin {
                 this, itemRegistry, itemPDCManager, itemBuilder, integrationManager);
         this.statsInventoryManager.initialize();
         this.statManager.setStatsInventoryManager(this.statsInventoryManager);
+        this.potionEffectManager.setStatsInventoryManager(this.statsInventoryManager);
+
+        // 9.9. Cosmetic PET Display System
+        this.cosmeticPetManager = new com.github.orenaidaucac.royItems.pet.CosmeticPetManager(
+                this, itemRegistry, itemPDCManager, itemBuilder);
+        this.cosmeticPetManager.initialize();
 
         // 10. Update Checker (Asynchronous & Admin-Only Notification)
         this.updateChecker = new UpdateChecker(this, platformScheduler);
@@ -319,6 +327,9 @@ public final class RoyItems extends JavaPlugin {
         }
         if (statsInventoryManager != null) {
             statsInventoryManager.shutdown();
+        }
+        if (cosmeticPetManager != null) {
+            cosmeticPetManager.shutdown();
         }
 
         // 5. Cleanup Player Stat Attribute Modifiers
@@ -567,6 +578,9 @@ public final class RoyItems extends JavaPlugin {
         if (statsInventoryManager != null) {
             statsInventoryManager.reload();
         }
+        if (cosmeticPetManager != null) {
+            cosmeticPetManager.reload();
+        }
 
         // Recalculate stats immediately when LiveUpdate will not run
         boolean willRunLiveUpdate = liveUpdateService != null
@@ -631,6 +645,9 @@ public final class RoyItems extends JavaPlugin {
         pm.registerEvents(new com.github.orenaidaucac.royItems.extraction.EnchantExtractionListener(extractionManager, itemPDCManager, itemRegistry), this);
         if (statsInventoryManager != null) {
             pm.registerEvents(new com.github.orenaidaucac.royItems.statsinv.StatsInventoryListener(statsInventoryManager), this);
+        }
+        if (cosmeticPetManager != null) {
+            pm.registerEvents(new com.github.orenaidaucac.royItems.pet.CosmeticPetListener(cosmeticPetManager), this);
         }
         pm.registerEvents(voucherManager, this);
         pm.registerEvents(new SpecialItemListener(itemPDCManager, itemRegistry, cooldownManager, requirementChecker, integrationManager, voucherManager), this);

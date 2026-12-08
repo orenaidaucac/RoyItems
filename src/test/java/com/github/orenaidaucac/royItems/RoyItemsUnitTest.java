@@ -2184,7 +2184,7 @@ class RoyItemsUnitTest {
     void testVersionSynchronization() {
         com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion expansion =
                 new com.github.orenaidaucac.royItems.integration.RoyPlaceholderExpansion(null, null, null);
-        assertEquals("2026.1.16", expansion.getVersion());
+        assertEquals("2026.1.18", expansion.getVersion());
     }
 
     @Test
@@ -2632,10 +2632,12 @@ class RoyItemsUnitTest {
         assertFalse(com.github.orenaidaucac.royItems.item.ItemType.ARMOR.isValidEquipmentSlot(
                 org.bukkit.inventory.EquipmentSlot.OFF_HAND, org.bukkit.Material.PAPER));
 
-        // 5. TALISMAN -> Passive in storage inventory ONLY, never double-counted in equipment slots
+        // 5. TALISMAN & PET -> Passive in storage inventory ONLY, never double-counted in equipment slots
         assertTrue(com.github.orenaidaucac.royItems.item.ItemType.TALISMAN.isInventoryPassive());
+        assertTrue(com.github.orenaidaucac.royItems.item.ItemType.PET.isInventoryPassive());
         for (org.bukkit.inventory.EquipmentSlot slot : allSlots) {
             assertFalse(com.github.orenaidaucac.royItems.item.ItemType.TALISMAN.isValidEquipmentSlot(slot, org.bukkit.Material.TOTEM_OF_UNDYING));
+            assertFalse(com.github.orenaidaucac.royItems.item.ItemType.PET.isValidEquipmentSlot(slot, org.bukkit.Material.WOLF_SPAWN_EGG));
         }
 
         // 6. Non-gear items -> Zero equipment or passive stats
@@ -2643,8 +2645,7 @@ class RoyItemsUnitTest {
                 com.github.orenaidaucac.royItems.item.ItemType.VOUCHER,
                 com.github.orenaidaucac.royItems.item.ItemType.GEM_STONE,
                 com.github.orenaidaucac.royItems.item.ItemType.CONSUMABLE,
-                com.github.orenaidaucac.royItems.item.ItemType.MATERIAL,
-                com.github.orenaidaucac.royItems.item.ItemType.PET)) {
+                com.github.orenaidaucac.royItems.item.ItemType.MATERIAL)) {
             assertFalse(nonGear.isInventoryPassive());
             for (org.bukkit.inventory.EquipmentSlot slot : allSlots) {
                 assertFalse(nonGear.isValidEquipmentSlot(slot, org.bukkit.Material.PAPER));

@@ -3,7 +3,7 @@
   <img src="https://img.shields.io/badge/Minecraft-1.21.x%20%7C%201.21.4%2B-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white" alt="Minecraft" />
   <img src="https://img.shields.io/badge/Platforms-Paper%20%7C%20Purpur%20%7C%20Folia%20%7C%20Leaf%20%7C%20Spigot-f38ba8?style=for-the-badge" alt="Platforms" />
   <img src="https://img.shields.io/badge/Java-21%2B-ea76cb?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/Release-v2026.1.14-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/Release-v2026.1.18-blue?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/Modrinth-RoyItems-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Modrinth" />
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/servers/34832?style=for-the-badge&logo=chartdotjs&logoColor=white&color=007ec6" alt="bStats Servers" /></a>
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/players/34832?style=for-the-badge&logo=minecraft&logoColor=white&color=007ec6" alt="bStats Players" /></a>
@@ -38,7 +38,7 @@ Every custom item is assigned a functional type governing where it can be equipp
 * **Melee & Ranged Weapons:** `SWORD`, `BOW`, `CROSSBOW`, and `STAFF` with custom attack speed, critical strike scaling, arrow velocity, and right-click magic casting.
 * **Defensive Gear & Vanity:** `ARMOR` (Head, Chest, Legs, Feet) supporting 2D custom equipment models, `OFF_HAND` (Shields/Orbs), `WING` (Gliders/Elytra), and `COSMETIC` items.
 * **Harvesting & Excavation:** `TOOL` archetypes supporting wide-area horizontal slicing (`mine-radius`).
-* **Progression, Economy & Sockets:** `GEM_STONE` for socketing, `TALISMAN` for passive inventory stat boosts, `CONSUMABLE` for food and potion buffs, `MATERIAL` for crafting recipes, and `VOUCHER` for interactive currency rewards.
+* **Progression, Economy, Pets & Sockets:** `GEM_STONE` for socketing (with `CONSUMABLE` `remove-gems` extraction), `TALISMAN` and `PET` for passive inventory/`stats-inventories` boosts (plus Cosmetic PET displays with 10 animations), `CONSUMABLE` for buffs & extraction, `MATERIAL` for crafting recipes, and `VOUCHER` for interactive currency rewards.
 
 ### 2. ⛏️ Wide-Area Mine Radius with Zero Entity Lag
 * **Strict Horizontal 2D Slicing ($Y = Y_0$):** Mines only on the horizontal layer around the broken block (Tier 1: $3\times 3$, Tier 2: $5\times 5$, Tier 3: $7\times 7$, Tier 4: $9\times 9$, Tier 5: $11\times 11$). Never carves deep vertical holes or breaks ceiling/floor builds accidentally.
@@ -81,15 +81,15 @@ Setting up RoyItems takes less than 60 seconds:
     * Server Software: **Paper**, **Purpur**, **Folia**, **Leaf**, or **Spigot** (Minecraft **1.21+**).
     * Java Runtime: **Java 21** or newer.
 2. **Download Release:**
-    * Download the latest `RoyItems-2026.1.11.jar` from Modrinth.
+    * Download the latest `RoyItems-2026.1.18.jar` from Modrinth.
 3. **Verify Dependencies:**
     * RoyItems has **ZERO required dependencies**. You do not need to install any external libraries.
     * If you wish to use economy features, skills, or custom models, ensure your optional soft dependencies (e.g. Vault, Nexo, ExtraStorage) are installed.
 4. **Place in Plugins Directory:**
-    * Place `RoyItems-2026.1.11.jar` into your server's `plugins/` folder.
+    * Place `RoyItems-2026.1.18.jar` into your server's `plugins/` folder.
 5. **Start Your Server:**
     * Boot or restart your server. Check console for:
-      `[RoyItems] Initializing RoyItems v2026.1.11...`
+      `[RoyItems] Initializing RoyItems v2026.1.18...`
       `[RoyItems] Successfully loaded custom items and crafting stations.`
 6. **Customize Configurations:**
     * RoyItems automatically generates clean, default configurations in `plugins/RoyItems/`.
@@ -230,7 +230,7 @@ RoyItems supports **14 distinct item types**, each with strict equipment slot va
 | `OFF_HAND` | `OFF_HAND` | `OFF_HAND` (Offhand) | Defensive shields, magical orbs, and secondary offhand stat boosters. |
 | `WING` | `CHEST` | `CHEST` (Chestplate) | Gliders and Elytras supporting custom durability and flight attributes. |
 | `VOUCHER` | `HAND` | `HAND`, `OFF_HAND` (Air & Block) | Consumable reward scrolls granting currency, commands, and title gacha. |
-| `PET` | None | Inventory / Companion | Companion items providing utility perks and aesthetic effects. |
+| `PET` | None | Main Inventory / `stats-inventories` | Passive companion granting stats/skills plus smooth Cosmetic `ItemDisplay` animations (`/pet`). |
 | `TALISMAN` | None | Passive Inventory | Accessory charms granting passive stats simply by sitting in player inventory. |
 
 ---

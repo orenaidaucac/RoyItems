@@ -55,7 +55,7 @@ public enum ItemType {
     }
 
     public boolean isGear() {
-        return isEquippable() || this == TALISMAN;
+        return isEquippable() || this == TALISMAN || this == PET;
     }
 
     /**
@@ -87,7 +87,7 @@ public enum ItemType {
      * merely by being present in player storage inventory (without slot duplication).
      */
     public boolean isInventoryPassive() {
-        return this == TALISMAN;
+        return this == TALISMAN || this == PET;
     }
 
     /**

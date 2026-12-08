@@ -1,3 +1,46 @@
+RoyItems v2026.1.18 — Update Log
+
+Fixed:
+- Fixed particle exception ("missing required data class java.lang.Float") on Leaf 26.2 / Paper 1.21.9+ when Custom Skills or Cosmetic PETs spawn data-typed particles (e.g. DRAGON_BREATH, SCULK_CHARGE, FLASH, DUST)
+- Added automatic safe fallback particle data handling so scheduled skill and cosmetic loops stay error-free
+
+---
+
+RoyItems v2026.1.17 — Update Log
+
+Added:
+- Cosmetic PET Display System (non-persistent ItemDisplay companions, purely visual)
+  - 10 built-in animations (SHOULDER_FLOAT, HALO_SPIN, ORBIT, LOYAL_TRAIL, SPIRAL, FIGURE_EIGHT, WING_FORMATION, FLUTTER, HOP_COMPANION, CONVOY_CHAIN) + unlimited custom animations in plugins/RoyItems/pet-animations/
+  - Multi-PET smart non-overlapping formations, smooth movement across walk/sprint/swim/Elytra/sneak/vehicle/teleport, and optional per-PET cosmetic overrides + sample item/PET.yml
+  - Interactive /pet (/ri pet) TriumphGUI customization menu & commands: player-adjustable scale (0.5x–1.5x default), animation picker (with optional per-animation rank permissions), left/right shoulder, floating PET names, PET skins, showcase pose, hide-in-combat, hide own/others' PETs, and FPS performance mode
+  - Saved in your existing YAML, SQLite, or MySQL backend, with rarity aura/particles, skill-trigger reactions, idle emotes, TPS/viewer Auto-Throttle, Folia support, orphan cleanup, and %royitems_pet_*% PlaceholderAPI tags
+- Updated all 7 language files (de-DE, en-US, es-ES, ja-JP, ko-KR, ru-RU, vi-VN) and detailed cosmetic-pets / pet-stats docs in config.yml
+
+Fixed:
+- Fixed PET items not granting passive stats, Custom Skills, or potion effects in the main inventory (and synced duplicate-ID protection with stats-inventories so stats like max-health stack cleanly with existing player stats without double-counting)
+
+---
+
+RoyItems v2026.1.16 — Update Log
+
+Added:
+- Virtual Stats Inventories (plugins/RoyItems/stats-inventories/) for TALISMAN and PET items
+  - Create unlimited virtual bags (with recursive subfolder support and sample accessories.yml)
+  - Supports YAML, SQLite, and MySQL storage, storage migration (/ri stats-inventories migrate), and admin/console/offline inspection (/ri stats-inventories open <player> [id])
+  - Dynamic command aliases (e.g. /accessories, /acc, /bag), slot unlocking (Permission, Vault, PlayerPoints, ExcellentEconomy, EXP, Item), stat-caps, resonance set bonuses, combat/world restrictions, PlaceholderAPI support, and Expiration + LiveUpdate integration
+- Gem Stone Removal (remove-gems) on CONSUMABLE items with drag-and-drop selection GUI
+  - Includes sample gem_extraction_chisel in item/CONSUMABLE.yml and full non-hardcoded GUI layout/sounds config in gui/remove-gems-gui.yml
+  - Configurable success chance, gem return, default-gem protection, and item/gem whitelists
+- New gem-socketing section in config.yml to customize stat bonus display (#base# (+#gem#)), matching-base-stats filtering, and global sockets-format fallback
+- Updated all 7 language files (de-DE, en-US, es-ES, ja-JP, ko-KR, ru-RU, vi-VN) and custom-skills/_example-skill.yml
+
+Changed & Fixed:
+- Fixed #sockets# lore placeholder not displaying (now supports gem-socket, gem-sockets, and sockets keys, inline #sockets#, and includes default sockets-format in lore-format/default.yml)
+- Fixed socketed GEM_STONE items with custom colored names not applying their stats and added anti-dupe protection when socketing stacked items
+- Gem Stone stats now only add to stats that already exist on the base item and render cleanly as #base# (+#gem#) on item lore
+
+---
+
 RoyItems v2026.1.15 — Update Log
 
 Added:

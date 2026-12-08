@@ -179,17 +179,37 @@ public class StatManager {
         processEquippedItem(inv.getLeggings(), org.bukkit.inventory.EquipmentSlot.LEGS, cache, setCounts, player);
         processEquippedItem(inv.getBoots(), org.bukkit.inventory.EquipmentSlot.FEET, cache, setCounts, player);
 
-        // 4. Process Inventory-Passive items (e.g. TALISMAN) once from storage contents
+        // 4. Process Inventory-Passive items (TALISMAN & PET) once from storage contents
+        int maxMainPets = -1;
+        boolean allowDupMainPetId = false;
+        if (statsInventoryManager != null && statsInventoryManager.getPlugin() != null) {
+            var cfg = statsInventoryManager.getPlugin().getConfig();
+            maxMainPets = cfg.getInt("pet-stats.max-active-in-main-inventory", -1);
+            allowDupMainPetId = cfg.getBoolean("pet-stats.allow-duplicate-id-in-main-inventory", false);
+        }
         Set<String> mainPassiveIds = new HashSet<>();
+        Set<String> seenMainPetIds = new HashSet<>();
+        int activeMainPets = 0;
+
         for (ItemStack item : inv.getStorageContents()) {
-            processPassiveInventoryItem(item, cache, setCounts, player);
-            if (item != null && !item.getType().isAir() && pdcManager.isRoyItem(item)) {
-                ItemType t = pdcManager.getType(item);
-                String id = pdcManager.getId(item);
-                if (t != null && t.isInventoryPassive() && id != null) {
-                    mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
+            if (item == null || item.getType().isAir() || !pdcManager.isRoyItem(item)) continue;
+            ItemType t = pdcManager.getType(item);
+            String id = pdcManager.getId(item);
+            if (t == null || !t.isInventoryPassive() || id == null) continue;
+
+            if (t == ItemType.PET) {
+                String lowerId = id.toLowerCase(Locale.ROOT);
+                if (!allowDupMainPetId && !seenMainPetIds.add(lowerId)) {
+                    continue;
                 }
+                if (maxMainPets >= 0 && activeMainPets >= maxMainPets) {
+                    continue;
+                }
+                activeMainPets++;
             }
+
+            processPassiveInventoryItem(item, cache, setCounts, player);
+            mainPassiveIds.add(id.toLowerCase(Locale.ROOT));
         }
 
         // 4.5. Process Virtual Stats Inventories (TALISMAN & PET bags)

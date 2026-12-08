@@ -224,6 +224,27 @@ class StatsInventoryAndGemRemovalTest {
     }
 
     @Test
+    @DisplayName("PET Stat Parity: ItemType.PET matches TALISMAN passive & gear rules and loads PET.yml sample")
+    void testPetItemTypeAndSample() {
+        assertTrue(com.github.orenaidaucac.royItems.item.ItemType.PET.isInventoryPassive());
+        assertTrue(com.github.orenaidaucac.royItems.item.ItemType.PET.isGear());
+        assertEquals(
+                com.github.orenaidaucac.royItems.item.ItemType.TALISMAN.isInventoryPassive(),
+                com.github.orenaidaucac.royItems.item.ItemType.PET.isInventoryPassive());
+
+        Path petFile = Path.of("src/main/resources/item/PET.yml");
+        assertTrue(Files.exists(petFile), "Missing item/PET.yml");
+        YamlConfiguration petYaml = YamlConfiguration.loadConfiguration(petFile.toFile());
+        assertEquals(25, petYaml.getInt("guardian_cub.stats.max-health"));
+        assertEquals(5, petYaml.getInt("guardian_cub.stats.attack-damage"));
+
+        // Verify PlayerStatCache stacks PET +25 max-health onto base 20 -> 45 (never overwrites to 25)
+        var cache = new com.github.orenaidaucac.royItems.stat.PlayerStatCache();
+        cache.addStat(StatType.MAX_HEALTH, new com.github.orenaidaucac.royItems.stat.StatModifier(25.0, 0.0));
+        assertEquals(45.0, cache.calculateTotal(StatType.MAX_HEALTH, 20.0), 0.001);
+    }
+
+    @Test
     @DisplayName("Lang Parity: all 7 language files include v2026.1.16 statsinv & gem-removal keys")
     void testLangKeyParity() throws Exception {
         List<String> requiredKeys = List.of(

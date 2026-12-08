@@ -539,6 +539,24 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
                     }
                 }
             }
+
+            case "pet", "pets" -> {
+                if (!(sender instanceof Player player)) {
+                    plugin.getMessageManager().send(sender, "player-only");
+                    return true;
+                }
+                var petMgr = plugin.getCosmeticPetManager();
+                if (petMgr == null) {
+                    plugin.getMessageManager().send(sender, "pet-disabled");
+                    return true;
+                }
+                String[] petArgs = new String[Math.max(0, args.length - 1)];
+                if (args.length > 1) {
+                    System.arraycopy(args, 1, petArgs, 0, args.length - 1);
+                }
+                petMgr.handlePetCommand(player, petArgs);
+                return true;
+            }
         }
 
         sendHelp(sender);
@@ -623,7 +641,7 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
         List<String> completions = new ArrayList<>();
 
         if (args.length == 1) {
-            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy", "stats-inventories", "statsinv");
+            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy", "stats-inventories", "statsinv", "pet");
             for (String s : subs) {
                 if (s.startsWith(args[0].toLowerCase())) completions.add(s);
             }
@@ -666,6 +684,22 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
                 );
                 for (String m : mobTypes) {
                     if (m.toLowerCase().startsWith(args[3].toLowerCase())) completions.add(m);
+                }
+                return completions;
+            }
+        }
+
+        if (sub.equals("pet") || sub.equals("pets")) {
+            if (args.length == 2) {
+                for (String a : List.of("gui", "scale", "animation", "toggle", "others", "names", "side", "showcase")) {
+                    if (a.startsWith(args[1].toLowerCase())) completions.add(a);
+                }
+                return completions;
+            }
+            if (args.length == 3 && (args[1].equalsIgnoreCase("animation") || args[1].equalsIgnoreCase("anim"))
+                    && plugin.getCosmeticPetManager() != null) {
+                for (String animId : plugin.getCosmeticPetManager().getConfig().getAnimations().keySet()) {
+                    if (animId.toLowerCase().startsWith(args[2].toLowerCase())) completions.add(animId);
                 }
                 return completions;
             }

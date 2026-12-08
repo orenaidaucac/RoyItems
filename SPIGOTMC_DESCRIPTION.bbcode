@@ -22,7 +22,8 @@ Whether you run an RPG realm, SkyBlock network, or survival server, RoyItems giv
 [*][B]14 Item Archetypes:[/B] [ICODE]SWORD[/ICODE], [ICODE]ARMOR[/ICODE], [ICODE]BOW[/ICODE], [ICODE]CROSSBOW[/ICODE], [ICODE]STAFF[/ICODE], [ICODE]TOOL[/ICODE], [ICODE]GEM_STONE[/ICODE], [ICODE]CONSUMABLE[/ICODE], [ICODE]MATERIAL[/ICODE], [ICODE]OFF_HAND[/ICODE], [ICODE]WING[/ICODE], [ICODE]VOUCHER[/ICODE], [ICODE]PET[/ICODE], and [ICODE]TALISMAN[/ICODE] — each with slot validation and dedicated mechanics.
 [*][B]17 Built-in RPG Stats:[/B] Flat and percentage scaling ([ICODE]attack-damage[/ICODE], [ICODE]arrow-damage[/ICODE], [ICODE]max-health[/ICODE], [ICODE]attack-speed[/ICODE], [ICODE]crit-rate[/ICODE], [ICODE]crit-damage[/ICODE], [ICODE]defense[/ICODE], [ICODE]pvp-damage[/ICODE], [ICODE]pve-damage[/ICODE], [ICODE]pvp-defense[/ICODE], [ICODE]pve-defense[/ICODE], [ICODE]damage-reduction[/ICODE], [ICODE]armor[/ICODE], [ICODE]armor-toughness[/ICODE], [ICODE]knockback-resistance[/ICODE], [ICODE]movement-speed[/ICODE], and [ICODE]mine-radius[/ICODE]).
 [*][B]3 Defense Modes:[/B] Choose between [ICODE]MMORPG[/ICODE] diminishing returns, [ICODE]SIMPLE[/ICODE] mitigation, or [ICODE]CUSTOM_LIMIT[/ICODE] capped reduction in [ICODE]config.yml[/ICODE], including MythicMobs skill mitigation.
-[*][B]Dynamic Lore, Sets & Gem Socketing:[/B] Real-time MiniMessage and Hex lore templates, active/inactive [ICODE]#set#[/ICODE] armor bonuses, and drag-and-drop gem sockets.
+[*][B]Dynamic Lore, Sets & Gem Socketing:[/B] Real-time MiniMessage and Hex lore templates, active/inactive [ICODE]#set#[/ICODE] armor bonuses, drag-and-drop gem sockets with [ICODE]#base# (+#gem#)[/ICODE] stat display, and [ICODE]CONSUMABLE[/ICODE] gem removal ([ICODE]remove-gems[/ICODE]).
+[*][B]Virtual Stats Inventories & Cosmetic PETs:[/B] Unlimited configurable accessory bags ([ICODE]stats-inventories/[/ICODE]) for [ICODE]TALISMAN[/ICODE] & [ICODE]PET[/ICODE] items with YAML/SQLite/MySQL storage, plus smooth non-persistent Cosmetic PET companions with 10 built-in animations and a [ICODE]/pet[/ICODE] customization GUI.
 [*][B]2D Custom Armor & Models:[/B] Native Minecraft 1.21+ Equippable component support for custom resource packs and Nexo armor models.
 [/LIST]
 
@@ -38,7 +39,7 @@ Whether you run an RPG realm, SkyBlock network, or survival server, RoyItems giv
 [LIST]
 [*][B]In-Game GUI Editor:[/B] Browse, inspect, and configure items and crafting stations directly in-game via [ICODE]/ri editor[/ICODE].
 [*][B]Chunked Hot-Reload LiveUpdate:[/B] Running [ICODE]/ri reload[/ICODE] updates online inventories, armor slots, offhands, and enderchests while preserving enchantments, gems, and durability.
-[*][B]Packet-Based Training Dummies:[/B] Spawn virtual DPS dummies ([ICODE]/ri dummy spawn[/ICODE]) with floating combat holograms and zero entity ticking overhead.
+[*][B]Real-Entity Training Dummies:[/B] Spawn server-side DPS dummies ([ICODE]/ri dummy spawn[/ICODE]) with floating combat holograms and sliding-window Custom Skill DPS tracking.
 [*][B]Folia & Multi-Thread Ready:[/B] Region-aware scheduling ([ICODE]PlatformScheduler[/ICODE]) and async config parsing keep your server responsive under load.
 [*][B]Anti-Exploit Protection:[/B] Blocks unauthorized anvil, grindstone, and smithing table exploits on custom RPG gear.
 [*][B]7 Built-in Languages:[/B] Ready-to-use localization files for [ICODE]en-US[/ICODE], [ICODE]vi-VN[/ICODE], [ICODE]de-DE[/ICODE], [ICODE]es-ES[/ICODE], [ICODE]ja-JP[/ICODE], [ICODE]ko-KR[/ICODE], and [ICODE]ru-RU[/ICODE].
@@ -53,6 +54,8 @@ Main command: [ICODE]/royitems[/ICODE] (alias: [ICODE]/ri[/ICODE]). Click below 
 [*][ICODE]/ri help [page][/ICODE] — View interactive command help. ([I]Permission:[/I] [ICODE]royitems.command.help[/ICODE])
 [*][ICODE]/ri reload[/ICODE] — Reload configs, items, lore formats, languages, and trigger LiveUpdate. ([I]Permission:[/I] [ICODE]royitems.command.reload[/ICODE])
 [*][ICODE]/ri editor[/ICODE] — Open the In-Game GUI Item & Station Editor. ([I]Permission:[/I] [ICODE]royitems.command.editor[/ICODE])
+[*][ICODE]/ri stats-inventories <open|list|migrate> ...[/ICODE] — Open, list, or migrate virtual accessory bags. ([I]Permission:[/I] [ICODE]royitems.statsinv.admin[/ICODE])
+[*][ICODE]/pet[/ICODE] / [ICODE]/ri pet[/ICODE] — Open the Cosmetic PET customization menu (scale, animations, visibility, skins, showcase). ([I]Permission:[/I] [ICODE]royitems.pet.use[/ICODE])
 [*][ICODE]/ri checkupdate[/ICODE] — Check Modrinth for new RoyItems releases. ([I]Permission:[/I] [ICODE]royitems.command.checkupdate[/ICODE])
 [*][ICODE]/ri give <player|all> <type> <id> [amount][/ICODE] — Give custom items to a player or all online players. ([I]Permission:[/I] [ICODE]royitems.command.give[/ICODE])
 [*][ICODE]/ri take <player|all> <type> <id> [amount][/ICODE] — Remove custom items from a player or all online players. ([I]Permission:[/I] [ICODE]royitems.command.take[/ICODE])
@@ -150,7 +153,7 @@ royitems.player.stats.<stat>.<value>%   # Percent bonus (e.g., royitems.player.s
 
 [LIST=1]
 [*]Ensure your server runs [B]Java 21+[/B] and [B]Paper, Purpur, Folia, or Leaf (Minecraft 1.21.4+)[/B].
-[*]Download [ICODE]RoyItems-2026.1.16.jar[/ICODE] and place it in your server's [ICODE]plugins/[/ICODE] folder.
+[*]Download [ICODE]RoyItems-2026.1.18.jar[/ICODE] and place it in your server's [ICODE]plugins/[/ICODE] folder.
 [*][I](Optional)[/I] Install any soft-dependency plugins you want to integrate (e.g., Vault, Nexo, ExtraStorage, PlaceholderAPI).
 [*]Start or restart your server to generate default configurations in [ICODE]plugins/RoyItems/[/ICODE].
 [*]Customize items via YAML or in-game with [ICODE]/ri editor[/ICODE], then apply changes live using [ICODE]/ri reload[/ICODE].

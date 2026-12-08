@@ -112,6 +112,9 @@ public final class SkillExecutor {
         }
 
         executeEffectSequence(skill, skill.effects(), 0, ctx, null);
+        if (plugin instanceof com.github.orenaidaucac.royItems.RoyItems ri && ri.getCosmeticPetManager() != null) {
+            ri.getCosmeticPetManager().triggerSkillReaction(caster);
+        }
         return true;
     }
 
@@ -303,12 +306,38 @@ public final class SkillExecutor {
         int scaled = (int) Math.max(1, Math.round(requestedCount * cfg.particleQuality().getScale()));
         int count = Math.min(cfg.maxParticlesPerEffect(), scaled);
         double maxDistSq = cfg.particleViewDistance() * cfg.particleViewDistance();
+        Object safeData = resolveSafeParticleData(particle, data, loc);
 
         for (Player viewer : loc.getWorld().getPlayers()) {
             if (viewer.getLocation().distanceSquared(loc) <= maxDistSq) {
-                viewer.spawnParticle(particle, loc, count, ox, oy, oz, speed, data);
+                try {
+                    if (safeData != null) {
+                        viewer.spawnParticle(particle, loc, count, ox, oy, oz, speed, safeData);
+                    } else {
+                        viewer.spawnParticle(particle, loc, count, ox, oy, oz, speed);
+                    }
+                } catch (IllegalArgumentException ignored) {}
             }
         }
+    }
+
+    public static Object resolveSafeParticleData(Particle particle, Object data, Location loc) {
+        Class<?> dataType = particle.getDataType();
+        if (dataType == Void.class) return null;
+        if (data != null && dataType.isInstance(data)) return data;
+        if (dataType == Float.class) return 1.0f;
+        if (dataType == Integer.class) return 0;
+        if (dataType == org.bukkit.Color.class) return org.bukkit.Color.WHITE;
+        if (dataType == Particle.DustOptions.class) return new Particle.DustOptions(org.bukkit.Color.WHITE, 1.0f);
+        if (dataType == Particle.DustTransition.class) {
+            return new Particle.DustTransition(org.bukkit.Color.WHITE, org.bukkit.Color.SILVER, 1.0f);
+        }
+        try {
+            if (dataType == Particle.Trail.class && loc != null) {
+                return new Particle.Trail(loc, org.bukkit.Color.WHITE, 20);
+            }
+        } catch (Throwable ignored) {}
+        return data;
     }
 
     public PlatformScheduler.TaskHandle schedulePlayerTask(Player player, long delayTicks, Runnable task) {

@@ -540,6 +540,16 @@ stats-inventories:
   audit-log: true
   # Optional global stat caps for stats granted by stats-inventories (empty = unlimited)
   stat-caps: {}
+
+# ==============================================================================
+# PET PASSIVE STATS RULES
+# Controls how PET items grant stats/skills when carried in the main inventory.
+# ==============================================================================
+pet-stats:
+  # -1 = unlimited (same as TALISMAN); set to e.g. 1 to cap active pets in main inventory
+  max-active-in-main-inventory: -1
+  # Whether identical PET IDs in the main inventory stack their stats
+  allow-duplicate-id-in-main-inventory: false
   # Storage backend: YAML, SQLITE, or MYSQL
   storage:
     type: "YAML"
@@ -585,6 +595,115 @@ gem-socketing:
 gem-removal:
   # Protect default gems configured in item YAML (or non-registry fallback names)
   protect-default-gems: true
+
+# ==============================================================================
+# COSMETIC PET DISPLAY SYSTEM
+# Displays valid equipped PET items (from main inventory or stats-inventories)
+# as smooth, non-persistent ItemDisplay companions around players.
+# Purely cosmetic: zero impact on combat, hitboxes, or stats.
+# ==============================================================================
+cosmetic-pets:
+  enabled: true
+  # Maximum number of PET companions displayed per player simultaneously (excess PETs still grant stats)
+  max-visible-pets: 3
+  # Maximum distance in blocks where players can see PET companions
+  view-distance: 32.0
+  # Dynamic shortcut commands for the PET customization GUI & subcommands
+  command-aliases:
+    - pet
+    - pets
+
+  # Player-adjustable scale bounds (players adjust within [min, max] via /pet or GUI)
+  scale:
+    min: 0.5
+    max: 1.5
+    default: 1.0
+    step: 0.1
+
+  # Default animation key. Built-in animations (zero extra config required):
+  #   SHOULDER_FLOAT  - Floats gently beside your shoulder and tilts with your view
+  #   HALO_SPIN       - Orbits slowly above your head like a radiant halo
+  #   ORBIT           - Circles smoothly around you at shoulder/hip height
+  #   LOYAL_TRAIL     - Follows smoothly behind you with natural lag and facing
+  #   SPIRAL          - Spirals gracefully up and down around you
+  #   FIGURE_EIGHT    - Glides along an infinity figure-8 path around you
+  #   WING_FORMATION  - Positions on both sides of your back like fluttering wings
+  #   FLUTTER         - Darts and bobs smoothly like a butterfly near your shoulder
+  #   HOP_COMPANION   - Hops energetically as you move and breathes softly when idle
+  #   CONVOY_CHAIN    - Lines up multiple pets behind you like a trailing convoy
+  # You can also create unlimited custom animations in plugins/RoyItems/pet-animations/
+  default-animation: "SHOULDER_FLOAT"
+  allow-player-animation-choice: true
+  # When true, players need `royitems.pet.animation.<id>` (lowercase) to use each animation
+  require-animation-permission: false
+
+  # Worlds where cosmetic PET visuals are automatically hidden (stats still apply)
+  disabled-worlds: []
+
+  visibility:
+    hide-in-spectator: true
+    hide-when-invisible: true
+    hide-in-combat-default: false
+    combat-hide-seconds: 5
+
+  effects:
+    rarity-aura: true
+    nametag-default: true
+    nametag-format: "#tier_color##name#"
+    idle-emote-after-ticks: 100
+    showcase-duration-ticks: 80
+    showcase-cooldown-seconds: 15
+
+  performance:
+    active-update-interval-ticks: 1
+    idle-update-interval-ticks: 4
+    interpolation-duration-ticks: 2
+    max-updates-per-tick: 120
+    auto-throttle-tps: 18.5
+    auto-throttle-max-viewers: 30
+
+  # Optional parameter tuning for any of the 10 built-in animations
+  animations:
+    SHOULDER_FLOAT:
+      speed: 1.0
+      height: 1.55
+      bob-amplitude: 0.08
+    HALO_SPIN:
+      speed: 1.2
+      radius: 0.55
+      height: 2.35
+    ORBIT:
+      speed: 1.4
+      radius: 1.25
+      height: 1.15
+    LOYAL_TRAIL:
+      speed: 1.0
+      follow-distance: 1.25
+      height: 1.25
+    SPIRAL:
+      speed: 1.5
+      radius: 1.10
+      height: 1.30
+    FIGURE_EIGHT:
+      speed: 1.2
+      radius: 1.35
+      height: 1.35
+    WING_FORMATION:
+      speed: 1.3
+      radius: 0.95
+      height: 1.35
+    FLUTTER:
+      speed: 1.6
+      radius: 0.90
+      height: 1.55
+    HOP_COMPANION:
+      speed: 2.2
+      follow-distance: 1.25
+      hop-height: 0.45
+    CONVOY_CHAIN:
+      speed: 1.0
+      follow-distance: 1.15
+      spacing: 0.85
 
 
 

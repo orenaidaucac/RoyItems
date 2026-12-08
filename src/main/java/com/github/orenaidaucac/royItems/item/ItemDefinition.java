@@ -97,6 +97,9 @@ public class ItemDefinition {
     // Custom Skills (<skill_id> -> level)
     private Map<String, Integer> skills = new LinkedHashMap<>();
 
+    // Optional Cosmetic PET appearance override
+    private com.github.orenaidaucac.royItems.pet.PetCosmeticOverride cosmeticOverride = null;
+
     public ItemDefinition(ItemType type, String id) {
         this.type = type;
         this.id = id;
@@ -288,6 +291,9 @@ public class ItemDefinition {
     public com.github.orenaidaucac.royItems.socket.GemRemovalConfig getRemoveGemsConfig() { return removeGemsConfig; }
     public void setRemoveGemsConfig(com.github.orenaidaucac.royItems.socket.GemRemovalConfig removeGemsConfig) { this.removeGemsConfig = removeGemsConfig; }
     public boolean hasRemoveGems() { return removeGemsConfig != null && removeGemsConfig.isEnabled(); }
+
+    public com.github.orenaidaucac.royItems.pet.PetCosmeticOverride getCosmeticOverride() { return cosmeticOverride; }
+    public void setCosmeticOverride(com.github.orenaidaucac.royItems.pet.PetCosmeticOverride cosmeticOverride) { this.cosmeticOverride = cosmeticOverride; }
 
     public Map<String, Integer> getSkills() { return skills; }
     public void setSkills(Map<String, Integer> skills) {

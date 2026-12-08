@@ -43,7 +43,7 @@ public class RoyPlaceholderExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getVersion() {
-        return "2026.1.16";
+        return "2026.1.18";
     }
 
     @Override
@@ -54,6 +54,26 @@ public class RoyPlaceholderExpansion extends PlaceholderExpansion {
     @Override
     public @Nullable String onPlaceholderRequest(Player player, @NotNull String params) {
         if (player == null) return "";
+
+        // %royitems_pet_*%
+        if (params.startsWith("pet_") && com.github.orenaidaucac.royItems.RoyItems.getInstance() != null) {
+            var petMgr = com.github.orenaidaucac.royItems.RoyItems.getInstance().getCosmeticPetManager();
+            if (petMgr != null) {
+                var settings = petMgr.getSettings(player.getUniqueId());
+                if (params.equalsIgnoreCase("pet_visible_count")) {
+                    return String.valueOf(petMgr.getVisiblePetCount(player.getUniqueId()));
+                }
+                if (params.equalsIgnoreCase("pet_animation")) {
+                    return petMgr.getConfig().getAnimationOrDefault(settings.getAnimation()).getDisplayName();
+                }
+                if (params.equalsIgnoreCase("pet_scale")) {
+                    return df.format(settings.getScale());
+                }
+                if (params.equalsIgnoreCase("pet_enabled")) {
+                    return String.valueOf(settings.isShowOwnPets());
+                }
+            }
+        }
 
         // %royitems_statsinv_...%
         var statsInventoryManager = statManager != null ? statManager.getStatsInventoryManager() : null;

@@ -1,0 +1,28 @@
+# ==============================================================================
+# RoyItems — Custom PET Animation Example
+# Place any .yml file (even in nested subfolders!) inside:
+#   plugins/RoyItems/pet-animations/
+# Notes: Files prefixed with `_example` are documentation only and are skipped.
+# ==============================================================================
+
+id: phoenix_dance
+display-name: "&6&lPhoenix Dance"
+description: "&7Orbits gracefully around you in a rising spiral."
+permission: "royitems.pet.animation.phoenix_dance"
+
+# Base kinematic pattern to extend:
+# SHOULDER_FLOAT, HALO_SPIN, ORBIT, LOYAL_TRAIL, SPIRAL,
+# FIGURE_EIGHT, WING_FORMATION, FLUTTER, HOP_COMPANION, CONVOY_CHAIN
+base-pattern: SPIRAL
+
+speed: 1.8
+radius: 1.25
+height: 1.45
+bob-amplitude: 0.12
+follow-distance: 1.25
+lag-factor: 0.22
+hop-height: 0.45
+spacing: 0.85
+
+# Optional lightweight particle (keep empty "" for maximum FPS)
+particle: "FLAME"
