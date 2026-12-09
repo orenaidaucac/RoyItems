@@ -5,12 +5,14 @@ import com.github.orenaidaucac.royItems.core.platform.PlatformScheduler;
 import com.github.orenaidaucac.royItems.skill.model.*;
 import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Core execution engine for Custom Skills.
@@ -33,6 +35,12 @@ public final class SkillExecutor {
 
     private final Map<UUID, Set<PlatformScheduler.TaskHandle>> activeTasks = new ConcurrentHashMap<>();
     private final Set<String> warnedRecursion = ConcurrentHashMap.newKeySet();
+    private final SkillTickCache tickCache = new SkillTickCache();
+    private final AdaptiveSkillQualityController qualityController = new AdaptiveSkillQualityController();
+    private final SkillPerformanceMetrics metrics = new SkillPerformanceMetrics();
+    private final SkillPlayerVisualPreferences visualPreferences;
+    private final AtomicInteger totalActiveTasks = new AtomicInteger(0);
+    private PlatformScheduler.TaskHandle qualitySamplerTask;
 
     public interface SkillRegistryProvider {
         SkillDefinition getSkill(String id);
@@ -52,11 +60,16 @@ public final class SkillExecutor {
         this.variableStore = variableStore;
         this.cooldownManager = cooldownManager;
         this.tempBlockTracker = tempBlockTracker;
-        this.conditionEvaluator = new ConditionEvaluator(plugin, variableStore, cooldownManager);
-        this.targetResolver = new TargetResolver(plugin, variableStore, conditionEvaluator);
+        this.visualPreferences = new SkillPlayerVisualPreferences(plugin);
+        this.conditionEvaluator = new ConditionEvaluator(plugin, variableStore, cooldownManager, tickCache);
+        this.targetResolver = new TargetResolver(plugin, variableStore, conditionEvaluator, tickCache, metrics);
         this.tier1Handler = new MechanicTier1Handler(plugin, this, variableStore);
         this.tier2Handler = new MechanicTier2Handler(plugin, this, variableStore, cooldownManager);
         this.tier3Handler = new MechanicTier3Handler(plugin, this, variableStore, tempBlockTracker);
+        if (plugin != null && plugin.isEnabled() && plugin.getPlatformScheduler() != null) {
+            this.qualitySamplerTask = plugin.getPlatformScheduler().runGlobalTimerHandle(
+                    h -> qualityController.sampleServerLoad(registry.getConfig()), 20L, 20L);
+        }
     }
 
     public SkillConfig getConfig() {
@@ -109,6 +122,11 @@ public final class SkillExecutor {
         double skillCd = skill.evaluateCooldownSeconds(ctx.getLevel());
         if (skillCd > 0.0) {
             cooldownManager.setSkillCooldown(caster.getUniqueId(), lowerId, skillCd);
+        }
+
+        metrics.recordSkillExecution(lowerId);
+        if (ctx.getRecursionDepth() == 0 && !tickCache.allowVisualForSkill(caster.getUniqueId(), lowerId, cfg.visualThrottleMs())) {
+            ctx.setCosmeticsAllowed(false);
         }
 
         executeEffectSequence(skill, skill.effects(), 0, ctx, null);
@@ -245,27 +263,42 @@ public final class SkillExecutor {
     }
 
     private void dispatchToResolved(EffectLineSpec eff, SkillExecutionContext ctx, TargetResolver.TargetBatch batch, SkillConfig cfg) {
-        // Filter target-scoped inline conditions (?@...)
-        List<ConditionSpec> targetConds = eff.inlineConditions().stream()
-                .filter(c -> c instanceof ConditionSpec.Atom a && a.scope() == ConditionSpec.Scope.TARGET)
-                .toList();
+        String canonical = MechanicCatalog.canonicalize(eff.mechanic());
+        if (!ctx.isCosmeticsAllowed() && isCosmeticMechanic(canonical)) {
+            metrics.recordVisualThrottled();
+            return;
+        }
+
+        // Filter target-scoped inline conditions (?@...) without stream allocation
+        List<ConditionSpec> inline = eff.inlineConditions();
+        List<ConditionSpec> targetConds = null;
+        if (!inline.isEmpty()) {
+            for (int i = 0; i < inline.size(); i++) {
+                ConditionSpec c = inline.get(i);
+                if (c instanceof ConditionSpec.Atom a && a.scope() == ConditionSpec.Scope.TARGET) {
+                    if (targetConds == null) targetConds = new ArrayList<>(inline.size());
+                    targetConds.add(c);
+                }
+            }
+        }
 
         List<Entity> validEntities = batch.entities();
-        if (!targetConds.isEmpty() && !validEntities.isEmpty()) {
+        if (targetConds != null && !validEntities.isEmpty()) {
             List<Entity> filtered = new ArrayList<>(validEntities.size());
-            for (Entity e : validEntities) {
-                if (e != null && e.isValid() && conditionEvaluator.evaluateAll(targetConds, ctx, e, validEntities.size(), this).passed()) {
+            int total = validEntities.size();
+            for (int i = 0; i < total; i++) {
+                Entity e = validEntities.get(i);
+                if (e != null && e.isValid() && conditionEvaluator.evaluateAll(targetConds, ctx, e, total, this).passed()) {
                     filtered.add(e);
                 }
             }
             validEntities = filtered;
         }
-        if (!targetConds.isEmpty() && validEntities.isEmpty() && batch.locations().isEmpty()) {
+        if (targetConds != null && validEntities.isEmpty() && batch.locations().isEmpty()) {
             return;
         }
 
         TargetResolver.TargetBatch finalBatch = new TargetResolver.TargetBatch(validEntities, batch.locations());
-        String canonical = MechanicCatalog.canonicalize(eff.mechanic());
         int tier = MechanicCatalog.getTier(canonical);
         double linePower = ctx.getPowerMultiplier() * eff.powerExpr().evaluate(ctx.mathLookup(ctx.getPrimaryTarget(), variableStore));
         int totalTargets = Math.max(1, finalBatch.entities().size() + finalBatch.locations().size());
@@ -283,10 +316,17 @@ public final class SkillExecutor {
     }
 
     private boolean checkInlineCasterAndTrigger(EffectLineSpec eff, SkillExecutionContext ctx) {
-        if (eff.inlineConditions().isEmpty()) return true;
-        List<ConditionSpec> nonTarget = eff.inlineConditions().stream()
-                .filter(c -> !(c instanceof ConditionSpec.Atom a && a.scope() == ConditionSpec.Scope.TARGET))
-                .toList();
+        List<ConditionSpec> inline = eff.inlineConditions();
+        if (inline.isEmpty()) return true;
+        List<ConditionSpec> nonTarget = null;
+        for (int i = 0; i < inline.size(); i++) {
+            ConditionSpec c = inline.get(i);
+            if (!(c instanceof ConditionSpec.Atom a && a.scope() == ConditionSpec.Scope.TARGET)) {
+                if (nonTarget == null) nonTarget = new ArrayList<>(inline.size());
+                nonTarget.add(c);
+            }
+        }
+        if (nonTarget == null) return true;
         return conditionEvaluator.evaluateAll(nonTarget, ctx, null, 0, this).passed();
     }
 
@@ -303,22 +343,145 @@ public final class SkillExecutor {
     public void spawnParticleOptimized(Location loc, Particle particle, int requestedCount, double ox, double oy, double oz, double speed, Object data) {
         if (loc == null || loc.getWorld() == null || particle == null) return;
         SkillConfig cfg = registry.getConfig();
-        int scaled = (int) Math.max(1, Math.round(requestedCount * cfg.particleQuality().getScale()));
-        int count = Math.min(cfg.maxParticlesPerEffect(), scaled);
+        double qualityScale = qualityController.getParticleScale(cfg);
+        int baseScaled = (int) Math.max(1, Math.round(requestedCount * qualityScale));
+        int baseCount = Math.min(cfg.maxParticlesPerEffect(), baseScaled);
         double maxDistSq = cfg.particleViewDistance() * cfg.particleViewDistance();
         Object safeData = resolveSafeParticleData(particle, data, loc);
+        SkillConfig.LodConfig lod = cfg.lod();
+        double nearSq = lod.nearDistance() * lod.nearDistance();
+        double midSq = lod.midDistance() * lod.midDistance();
 
         for (Player viewer : loc.getWorld().getPlayers()) {
-            if (viewer.getLocation().distanceSquared(loc) <= maxDistSq) {
+            double distSq = viewer.getLocation().distanceSquared(loc);
+            if (distSq > maxDistSq) continue;
+            var pref = visualPreferences.getLevel(viewer);
+            if (pref == SkillPlayerVisualPreferences.VisualLevel.OFF) {
+                metrics.recordParticlesCulled(baseCount);
+                continue;
+            }
+            double lodScale = 1.0;
+            if (lod.enabled()) {
+                if (distSq > midSq) lodScale = lod.farScale();
+                else if (distSq > nearSq) lodScale = lod.midScale();
+            }
+            int desired = (int) Math.round(baseCount * pref.getScale() * lodScale);
+            if (desired <= 0) {
+                metrics.recordParticlesCulled(baseCount);
+                continue;
+            }
+            int allowed = tickCache.consumeViewerParticleBudget(viewer.getUniqueId(), desired, cfg.viewerParticleBudgetPerTick());
+            if (allowed < baseCount) {
+                metrics.recordParticlesCulled(baseCount - allowed);
+            }
+            if (allowed <= 0) continue;
+            try {
+                if (safeData != null) {
+                    viewer.spawnParticle(particle, loc, allowed, ox, oy, oz, speed, safeData);
+                } else {
+                    viewer.spawnParticle(particle, loc, allowed, ox, oy, oz, speed);
+                }
+                metrics.recordParticlesDispatched(allowed);
+            } catch (IllegalArgumentException ignored) {}
+        }
+    }
+
+    /**
+     * Renders a precomputed unit-coordinate shape ({@code [x0,y0,z0,...]}) with one-pass viewer filtering,
+     * distance LOD, adaptive quality scaling, per-viewer budget, and zero per-point Location allocations.
+     */
+    public void spawnParticleShape(
+            Location center,
+            Particle particle,
+            double[] unitCoords,
+            double scaleX,
+            double scaleY,
+            double scaleZ,
+            double yBaseOffset,
+            Object data
+    ) {
+        if (center == null || center.getWorld() == null || particle == null || unitCoords == null || unitCoords.length < 3) return;
+        SkillConfig cfg = registry.getConfig();
+        double qualityScale = qualityController.getParticleScale(cfg);
+        double maxDistSq = cfg.particleViewDistance() * cfg.particleViewDistance();
+        Object safeData = resolveSafeParticleData(particle, data, center);
+        SkillConfig.LodConfig lod = cfg.lod();
+        double nearSq = lod.nearDistance() * lod.nearDistance();
+        double midSq = lod.midDistance() * lod.midDistance();
+
+        int totalPoints = unitCoords.length / 3;
+        double cx = center.getX();
+        double cy = center.getY() + yBaseOffset;
+        double cz = center.getZ();
+        Location scratch = new Location(center.getWorld(), cx, cy, cz);
+
+        for (Player viewer : center.getWorld().getPlayers()) {
+            double distSq = viewer.getLocation().distanceSquared(center);
+            if (distSq > maxDistSq) continue;
+            var pref = visualPreferences.getLevel(viewer);
+            if (pref == SkillPlayerVisualPreferences.VisualLevel.OFF) {
+                metrics.recordParticlesCulled(totalPoints);
+                continue;
+            }
+            double lodScale = 1.0;
+            if (lod.enabled()) {
+                if (distSq > midSq) lodScale = lod.farScale();
+                else if (distSq > nearSq) lodScale = lod.midScale();
+            }
+            double combinedScale = Math.max(0.0, Math.min(1.0, qualityScale * pref.getScale() * lodScale));
+            if (combinedScale <= 0.0) {
+                metrics.recordParticlesCulled(totalPoints);
+                continue;
+            }
+            int stride = Math.max(1, (int) Math.round(1.0 / combinedScale));
+            int sampledCount = (totalPoints + stride - 1) / stride;
+            int allowed = tickCache.consumeViewerParticleBudget(viewer.getUniqueId(), sampledCount, cfg.viewerParticleBudgetPerTick());
+            if (allowed < totalPoints) {
+                metrics.recordParticlesCulled(totalPoints - allowed);
+            }
+            if (allowed <= 0) continue;
+
+            int sent = 0;
+            for (int i = 0; i < totalPoints && sent < allowed; i += stride) {
+                int base = i * 3;
+                scratch.setX(cx + unitCoords[base] * scaleX);
+                scratch.setY(cy + unitCoords[base + 1] * scaleY);
+                scratch.setZ(cz + unitCoords[base + 2] * scaleZ);
                 try {
                     if (safeData != null) {
-                        viewer.spawnParticle(particle, loc, count, ox, oy, oz, speed, safeData);
+                        viewer.spawnParticle(particle, scratch, 1, 0, 0, 0, 0, safeData);
                     } else {
-                        viewer.spawnParticle(particle, loc, count, ox, oy, oz, speed);
+                        viewer.spawnParticle(particle, scratch, 1, 0, 0, 0, 0);
                     }
-                } catch (IllegalArgumentException ignored) {}
+                    sent++;
+                } catch (IllegalArgumentException ignored) {
+                    break;
+                }
             }
+            metrics.recordParticlesDispatched(sent);
         }
+    }
+
+    public void playSoundOptimized(Location loc, Sound sound, float vol, float pitch) {
+        if (loc == null || loc.getWorld() == null || sound == null) return;
+        SkillConfig cfg = registry.getConfig();
+        if (!tickCache.allowSound(loc, sound, cfg.soundDedup())) {
+            metrics.recordSoundDeduped();
+            return;
+        }
+        loc.getWorld().playSound(loc, sound, vol, pitch);
+    }
+
+    public static boolean isCosmeticMechanic(String canonical) {
+        if (canonical == null) return false;
+        return switch (canonical) {
+            case "particle", "particleline", "particlering", "particlesphere", "particlebox",
+                    "particleorbital", "particletornado", "particleequation", "particlelinehelix",
+                    "particlelinering", "atom", "smokeswirl", "guardianbeam", "enderbeam", "beam",
+                    "smoke", "flames", "firework", "fakelightning", "fakeexplosion",
+                    "sound", "stopsound", "blackscreen", "bloodyscreen", "title", "actionbar" -> true;
+            default -> false;
+        };
     }
 
     public static Object resolveSafeParticleData(Particle particle, Object data, Location loc) {
@@ -357,20 +520,25 @@ public final class SkillExecutor {
     }
 
     public boolean canStartPlayerTask(UUID playerId, SkillConfig cfg) {
+        if (totalActiveTasks.get() >= cfg.maxActiveTasksGlobal()) return false;
         Set<PlatformScheduler.TaskHandle> set = activeTasks.get(playerId);
         return set == null || set.size() < cfg.maxActiveTasksPerPlayer();
     }
 
     public void trackTask(UUID playerId, PlatformScheduler.TaskHandle handle) {
         if (playerId != null && handle != null) {
-            activeTasks.computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet()).add(handle);
+            if (activeTasks.computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet()).add(handle)) {
+                totalActiveTasks.incrementAndGet();
+            }
         }
     }
 
     public void untrackTask(UUID playerId, PlatformScheduler.TaskHandle handle) {
         if (playerId != null && handle != null) {
             Set<PlatformScheduler.TaskHandle> set = activeTasks.get(playerId);
-            if (set != null) set.remove(handle);
+            if (set != null && set.remove(handle)) {
+                totalActiveTasks.updateAndGet(v -> Math.max(0, v - 1));
+            }
         }
     }
 
@@ -381,16 +549,34 @@ public final class SkillExecutor {
             for (PlatformScheduler.TaskHandle h : set) {
                 if (h != null) h.cancel();
             }
+            totalActiveTasks.updateAndGet(v -> Math.max(0, v - set.size()));
         }
+        tickCache.evictPlayer(playerId);
+        visualPreferences.evict(playerId);
     }
 
     public void cancelAllTasks() {
+        if (qualitySamplerTask != null) {
+            qualitySamplerTask.cancel();
+            qualitySamplerTask = null;
+        }
         for (UUID id : activeTasks.keySet().toArray(new UUID[0])) {
             cancelPlayerTasks(id);
         }
         activeTasks.clear();
+        totalActiveTasks.set(0);
+        tickCache.clearAll();
+        visualPreferences.clear();
+        qualityController.reset();
+        SkillGeometryCache.clear();
         tempBlockTracker.restoreAll();
     }
+
+    public AdaptiveSkillQualityController getQualityController() { return qualityController; }
+    public SkillPerformanceMetrics getMetrics() { return metrics; }
+    public SkillPlayerVisualPreferences getVisualPreferences() { return visualPreferences; }
+    public SkillTickCache getTickCache() { return tickCache; }
+    public int getActiveTaskCount() { return totalActiveTasks.get(); }
 
     public SkillRegistryProvider getRegistry() { return registry; }
     public TargetResolver getTargetResolver() { return targetResolver; }

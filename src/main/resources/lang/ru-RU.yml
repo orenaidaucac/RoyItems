@@ -182,3 +182,12 @@ messages:
   pet-gui-showcase: "&d✦ Выступление"
   pet-gui-close: "&cЗакрыть"
   pet-gui-skin-cycle: "&6✦ Сменить скин"
+
+  skill-effects-set: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aУровень визуальных эффектов навыков: &e%level%&a!"
+  skill-effects-usage: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &cИспользование: &e/ri skilleffects [full|reduced|off]"
+  skills-stats-header: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &6Статистика производительности Custom Skills:"
+  skills-stats-summary: "&7• Запуски: &e%executions% &7(&f%eps%/s&7) | Качество: &b%tier% &7(TPS: &a%tps%&7, MSPT: &a%mspt%ms&7) | Активные задачи: &e%tasks%"
+  skills-stats-effects: "&7• Отправлено частиц: &a%particles_sent% &7| Сэкономлено (LOD/лимит): &b%particles_saved% &7| Звуков сжато: &e%sounds_deduped% &7| Ограничено эффектов: &e%visuals_throttled% &7| Кэш целей Hit/Miss: &a%cache_hits%&7/&c%cache_misses%"
+  skills-stats-top-header: "&7• Топ навыков:"
+  skills-stats-top-entry: "  &8#%rank% &e%skill% &7- &f%count% раз"
+  skills-stats-reset: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aСчётчики производительности Custom Skills сброшены."

@@ -182,3 +182,12 @@ messages:
   pet-gui-showcase: "&d✦ 쇼케이스"
   pet-gui-close: "&c닫기"
   pet-gui-skin-cycle: "&6✦ 펫 스킨 변경"
+
+  skill-effects-set: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &a스킬 시각 효과 설정: &e%level%&a!"
+  skill-effects-usage: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &c사용법: &e/ri skilleffects [full|reduced|off]"
+  skills-stats-header: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &6Custom Skills 성능 통계:"
+  skills-stats-summary: "&7• 실행 횟수: &e%executions% &7(&f%eps%/s&7) | 품질: &b%tier% &7(TPS: &a%tps%&7, MSPT: &a%mspt%ms&7) | 활성 작업: &e%tasks%"
+  skills-stats-effects: "&7• 전송 파티클: &a%particles_sent% &7| 절감 (LOD/예산): &b%particles_saved% &7| 소리 중복 제거: &e%sounds_deduped% &7| 시각 제한: &e%visuals_throttled% &7| 타겟 캐시 Hit/Miss: &a%cache_hits%&7/&c%cache_misses%"
+  skills-stats-top-header: "&7• 최다 실행 스킬:"
+  skills-stats-top-entry: "  &8#%rank% &e%skill% &7- &f%count%회"
+  skills-stats-reset: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aCustom Skills 성능 통계를 초기화했습니다."

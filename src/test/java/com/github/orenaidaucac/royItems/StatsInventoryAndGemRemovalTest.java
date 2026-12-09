@@ -245,6 +245,21 @@ class StatsInventoryAndGemRemovalTest {
     }
 
     @Test
+    @DisplayName("Custom Skill Lore: #calc:...# with nested #level# inside skill description evaluates cleanly")
+    void testCustomSkillCalcPlaceholderInDescription() throws Exception {
+        var method = com.github.orenaidaucac.royItems.lore.DynamicLoreEngine.class
+                .getDeclaredMethod("replaceSkillPlaceholders",
+                        String.class, int.class, String.class, String.class, String.class, java.text.DecimalFormat.class);
+        method.setAccessible(true);
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#,##0.##");
+        String rendered = (String) method.invoke(
+                null,
+                "&7Deals &c#calc:8 + (#level# * 3.5)# &7damage at Lv.#level#",
+                2, "Flame Slash", "50", "5", df);
+        assertEquals("&7Deals &c15 &7damage at Lv.2", rendered);
+    }
+
+    @Test
     @DisplayName("Lang Parity: all 7 language files include v2026.1.16 statsinv & gem-removal keys")
     void testLangKeyParity() throws Exception {
         List<String> requiredKeys = List.of(

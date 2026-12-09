@@ -42,6 +42,10 @@ public final class SkillExecutionContext {
     private final Map<String, Object> skillVariables;
     private int iteration = 1;
     private boolean cancelled = false;
+    private boolean cosmeticsAllowed = true;
+
+    public boolean isCosmeticsAllowed() { return cosmeticsAllowed; }
+    public void setCosmeticsAllowed(boolean cosmeticsAllowed) { this.cosmeticsAllowed = cosmeticsAllowed; }
 
     public SkillExecutionContext(
             Player caster,

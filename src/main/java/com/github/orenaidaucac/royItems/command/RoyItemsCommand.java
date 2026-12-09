@@ -44,6 +44,10 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        if (command.getName().equalsIgnoreCase("skilleffects")) {
+            return handleSkillEffectsCommand(sender, args, 0);
+        }
+
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sendHelp(sender);
             return true;
@@ -557,6 +561,25 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
                 petMgr.handlePetCommand(player, petArgs);
                 return true;
             }
+
+            case "skilleffects" -> {
+                return handleSkillEffectsCommand(sender, args, 1);
+            }
+
+            case "skills" -> {
+                if (!sender.hasPermission("royitems.admin")) {
+                    plugin.getMessageManager().send(sender, "no-permission");
+                    return true;
+                }
+                if (args.length >= 2 && args[1].equalsIgnoreCase("reset")) {
+                    if (plugin.getSkillManager() != null) {
+                        plugin.getSkillManager().getExecutor().getMetrics().reset();
+                    }
+                    plugin.getMessageManager().send(sender, "skills-stats-reset");
+                    return true;
+                }
+                return handleSkillsStatsCommand(sender);
+            }
         }
 
         sendHelp(sender);
@@ -628,6 +651,8 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(TextUtility.formatMessage("&e/ri take <player|all> <type> <id> [amount] &7- Remove custom item"));
         sender.sendMessage(TextUtility.formatMessage("&e/ri drop <player|all> <type> <id> [amount] &7- Drop item at player"));
         sender.sendMessage(TextUtility.formatMessage("&e/ri drop <world> <x> <y> <z> <type> <id> [amount] &7- Drop at location"));
+        sender.sendMessage(TextUtility.formatMessage("&e/ri skills stats &7- View Custom Skills runtime performance stats"));
+        sender.sendMessage(TextUtility.formatMessage("&e/ri skilleffects [full|reduced|off] &7- Toggle personal skill visuals"));
         sender.sendMessage(TextUtility.formatMessage("&e/ri station open <id> [player] &7- Open a crafting station GUI"));
         sender.sendMessage(TextUtility.formatMessage("&e/ri station list &7- Open interactive Crafting Station list GUI"));
         sender.sendMessage(TextUtility.formatMessage("&e/ri station create <id> &7- Create a new sample crafting station"));
@@ -638,10 +663,16 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String[] args) {
+        if (command.getName().equalsIgnoreCase("skilleffects")) {
+            if (args.length == 1) {
+                return filterPrefix(List.of("full", "reduced", "off"), args[0]);
+            }
+            return List.of();
+        }
         List<String> completions = new ArrayList<>();
 
         if (args.length == 1) {
-            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy", "stats-inventories", "statsinv", "pet");
+            List<String> subs = List.of("help", "reload", "editor", "checkupdate", "give", "take", "drop", "station", "dummy", "stats-inventories", "statsinv", "pet", "skills", "skilleffects");
             for (String s : subs) {
                 if (s.startsWith(args[0].toLowerCase())) completions.add(s);
             }
@@ -812,6 +843,94 @@ public class RoyItemsCommand implements CommandExecutor, TabCompleter {
             }
         }
 
+        if (sub.equals("skilleffects") && args.length == 2) {
+            return filterPrefix(List.of("full", "reduced", "off"), args[1]);
+        }
+        if (sub.equals("skills") && args.length == 2) {
+            return filterPrefix(List.of("stats", "reset"), args[1]);
+        }
+
         return completions;
+    }
+
+    private boolean handleSkillEffectsCommand(CommandSender sender, String[] args, int offset) {
+        if (!(sender instanceof Player player)) {
+            plugin.getMessageManager().send(sender, "player-only");
+            return true;
+        }
+        if (!sender.hasPermission("royitems.skilleffects")) {
+            plugin.getMessageManager().send(sender, "no-permission");
+            return true;
+        }
+        var sm = plugin.getSkillManager();
+        if (sm == null) return true;
+        var prefs = sm.getExecutor().getVisualPreferences();
+        com.github.orenaidaucac.royItems.skill.runtime.SkillPlayerVisualPreferences.VisualLevel next;
+        if (args.length <= offset) {
+            var cur = prefs.getLevel(player);
+            next = switch (cur) {
+                case FULL -> com.github.orenaidaucac.royItems.skill.runtime.SkillPlayerVisualPreferences.VisualLevel.REDUCED;
+                case REDUCED -> com.github.orenaidaucac.royItems.skill.runtime.SkillPlayerVisualPreferences.VisualLevel.OFF;
+                case OFF -> com.github.orenaidaucac.royItems.skill.runtime.SkillPlayerVisualPreferences.VisualLevel.FULL;
+            };
+        } else {
+            next = com.github.orenaidaucac.royItems.skill.runtime.SkillPlayerVisualPreferences.VisualLevel.fromString(args[offset]);
+            if (next == null) {
+                plugin.getMessageManager().send(sender, "skill-effects-usage");
+                return true;
+            }
+        }
+        prefs.setLevel(player, next);
+        plugin.getMessageManager().send(sender, "skill-effects-set", Map.of("level", next.name()));
+        return true;
+    }
+
+    private boolean handleSkillsStatsCommand(CommandSender sender) {
+        var sm = plugin.getSkillManager();
+        if (sm == null) return true;
+        var exec = sm.getExecutor();
+        var qc = exec.getQualityController();
+        var m = exec.getMetrics();
+        var mm = plugin.getMessageManager();
+
+        mm.send(sender, "skills-stats-header");
+        mm.send(sender, "skills-stats-summary", Map.of(
+                "executions", String.valueOf(m.getSkillExecutions()),
+                "eps", String.format(java.util.Locale.US, "%.1f", m.getExecutionsPerSecond()),
+                "tier", qc.getCurrentTier().name(),
+                "tps", String.format(java.util.Locale.US, "%.2f", qc.getLastMeasuredTps()),
+                "mspt", String.format(java.util.Locale.US, "%.1f", qc.getLastMeasuredMspt()),
+                "tasks", String.valueOf(exec.getActiveTaskCount())
+        ));
+        mm.send(sender, "skills-stats-effects", Map.of(
+                "particles_sent", String.valueOf(m.getParticlesDispatched()),
+                "particles_saved", String.valueOf(m.getParticlesCulledOrBudgeted()),
+                "sounds_deduped", String.valueOf(m.getSoundsDeduped()),
+                "visuals_throttled", String.valueOf(m.getVisualsThrottled()),
+                "cache_hits", String.valueOf(m.getTargetCacheHits()),
+                "cache_misses", String.valueOf(m.getTargetCacheMisses())
+        ));
+        var top = m.getTopSkills(5);
+        if (!top.isEmpty()) {
+            mm.send(sender, "skills-stats-top-header");
+            for (int i = 0; i < top.size(); i++) {
+                var entry = top.get(i);
+                mm.send(sender, "skills-stats-top-entry", Map.of(
+                        "rank", String.valueOf(i + 1),
+                        "skill", entry.skillId(),
+                        "count", String.valueOf(entry.count())
+                ));
+            }
+        }
+        return true;
+    }
+
+    private static List<String> filterPrefix(List<String> options, String prefix) {
+        String lower = prefix == null ? "" : prefix.toLowerCase(java.util.Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (String opt : options) {
+            if (opt.startsWith(lower)) out.add(opt);
+        }
+        return out;
     }
 }

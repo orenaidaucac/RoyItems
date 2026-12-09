@@ -1,5 +1,5 @@
 name: RoyItems
-version: '2026.1.18'
+version: '2026.1.19'
 main: com.github.orenaidaucac.royItems.RoyItems
 api-version: '1.21'
 folia-supported: true
@@ -41,6 +41,9 @@ commands:
     description: Main command for RoyItems
     aliases: [ri]
     permission: royitems.admin
+  skilleffects:
+    description: Toggle personal Custom Skills visual density
+    permission: royitems.skilleffects
 
 permissions:
   royitems.admin:
@@ -103,3 +106,6 @@ permissions:
   royitems.pet.admin:
     description: Allows bypassing cosmetic PET animation permissions
     default: op
+  royitems.skilleffects:
+    description: Allows toggling personal Custom Skills visual density (full/reduced/off)
+    default: true

@@ -1,3 +1,21 @@
+RoyItems v2026.1.19 — Update Log
+
+Added:
+- Adaptive Skill Quality Controller (custom-skills.adaptive-quality in config.yml): automatically scales cosmetic particles across FULL, REDUCED, and MINIMAL tiers based on server TPS/MSPT with anti-flicker hysteresis, while keeping 100% of gameplay effects (damage, heal, potions, cooldowns, MythicMobs) untouched
+- Player visual toggle command: /ri skilleffects [full|reduced|off] (and /skilleffects alias, permission royitems.skilleffects) so players on low-end PCs can reduce or hide skill particles without affecting combat
+- Admin diagnostics command: /ri skills stats and /ri skills reset to inspect skill executions/sec, active tasks, particles saved by LOD/budget, sound deduplication, target cache hits, and Top 5 heaviest skills
+- Heavy-skill configuration warnings on startup and /ri reload when a skill uses very high points, amount, radius, or repeat values
+- Updated all 7 language files (de-DE, en-US, es-ES, ja-JP, ko-KR, ru-RU, vi-VN) and custom-skills/_example-skill.yml
+
+Improved:
+- Precomputed geometric particle tables (ring, sphere, helix/tornado) + single-pass viewer filtering, distance-based LOD (particles.lod), and per-viewer per-tick particle budgets (viewer-budget-per-tick) for smoother TPS and client FPS in large fights
+- Spatial sound deduplication (sound-dedup) and visual-only micro-throttling (visual-throttle-ms) to prevent overlapping audio/particle spam
+- Per-tick targeter & pure condition caching (Folia-safe), smart cheap-first condition ordering, global active task cap (max-active-tasks-global), and reduced object allocations on skill hot paths
+
+Enjoying RoyItems? If this update improved your server performance, please leave a 5-star review on SpigotMC!
+
+---
+
 RoyItems v2026.1.18 — Update Log
 
 Fixed:

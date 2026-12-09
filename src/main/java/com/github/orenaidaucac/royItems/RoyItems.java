@@ -673,10 +673,15 @@ public final class RoyItems extends JavaPlugin {
 
     private void registerCommands() {
         PluginCommand cmd = getCommand("royitems");
+        RoyItemsCommand handler = new RoyItemsCommand(this);
         if (cmd != null) {
-            RoyItemsCommand handler = new RoyItemsCommand(this);
             cmd.setExecutor(handler);
             cmd.setTabCompleter(handler);
+        }
+        PluginCommand skillEffectsCmd = getCommand("skilleffects");
+        if (skillEffectsCmd != null && (skillManager == null || skillManager.getConfig().playerToggleAlias())) {
+            skillEffectsCmd.setExecutor(handler);
+            skillEffectsCmd.setTabCompleter(handler);
         }
     }
 }

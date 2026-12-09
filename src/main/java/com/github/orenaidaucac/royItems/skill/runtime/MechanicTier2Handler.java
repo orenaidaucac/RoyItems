@@ -47,12 +47,12 @@ public final class MechanicTier2Handler {
                 if (pt == null) return;
                 double r = executor.evalNumeric(eff, "radius", 2.0, ctx, null);
                 int pts = (int) Math.max(6, Math.min(28, executor.evalNumeric(eff, "points", 16, ctx, null)));
+                boolean isHelix = "particletornado".equals(m) || "particlelinehelix".equals(m);
+                double[] unit = isHelix ? SkillGeometryCache.getUnitHelix(pts) : SkillGeometryCache.getUnitRing(pts);
+                double scaleY = isHelix ? 2.5 : 1.0;
+                double yOff = isHelix ? 0.0 : 0.5;
                 for (Location c : allLocations(batch)) {
-                    for (int i = 0; i < pts; i++) {
-                        double a = (2 * Math.PI * i) / pts;
-                        double yOff = ("particletornado".equals(m) || "particlelinehelix".equals(m)) ? (i / (double) pts) * 2.5 : 0.5;
-                        executor.spawnParticleOptimized(c.clone().add(Math.cos(a) * r, yOff, Math.sin(a) * r), pt, 1, 0, 0, 0, 0, null);
-                    }
+                    executor.spawnParticleShape(c, pt, unit, r, scaleY, r, yOff, null);
                 }
             }
             case "guardianbeam", "enderbeam", "beam" -> {

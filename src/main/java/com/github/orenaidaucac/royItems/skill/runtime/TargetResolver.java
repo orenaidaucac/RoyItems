@@ -11,6 +11,7 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /**
  * Resolves MythicMobs-style entity and location targeters with safe default filtering,
@@ -27,11 +28,25 @@ public final class TargetResolver {
     private final RoyItems plugin;
     private final SkillVariableStore variableStore;
     private final ConditionEvaluator conditionEvaluator;
+    private final SkillTickCache tickCache;
+    private final SkillPerformanceMetrics metrics;
 
     public TargetResolver(RoyItems plugin, SkillVariableStore variableStore, ConditionEvaluator conditionEvaluator) {
+        this(plugin, variableStore, conditionEvaluator, null, null);
+    }
+
+    public TargetResolver(
+            RoyItems plugin,
+            SkillVariableStore variableStore,
+            ConditionEvaluator conditionEvaluator,
+            SkillTickCache tickCache,
+            SkillPerformanceMetrics metrics
+    ) {
         this.plugin = plugin;
         this.variableStore = variableStore;
         this.conditionEvaluator = conditionEvaluator;
+        this.tickCache = tickCache;
+        this.metrics = metrics;
     }
 
     public TargetBatch resolve(TargeterSpec spec, SkillExecutionContext ctx, SkillConfig config, TargetBatch inherited) {
@@ -109,42 +124,41 @@ public final class TargetResolver {
             }
             case "playersinradius", "pir" -> {
                 double r = getDouble(p, "radius", 10.0);
-                for (Entity e : world.getNearbyEntities(casterLoc, r, r, r, e -> e instanceof Player)) {
-                    ents.add(e);
-                }
+                ents.addAll(queryNearbyCached(world, casterLoc, r, "player", e -> e instanceof Player, config));
             }
             case "entitiesinradius", "eir" -> {
                 double r = getDouble(p, "radius", 10.0);
-                ents.addAll(world.getNearbyEntities(casterLoc, r, r, r));
+                ents.addAll(queryNearbyCached(world, casterLoc, r, "entity", null, config));
             }
             case "mobsinradius", "mir" -> {
                 double r = getDouble(p, "radius", 10.0);
-                for (Entity e : world.getNearbyEntities(casterLoc, r, r, r, e -> e instanceof Mob)) {
-                    ents.add(e);
-                }
+                ents.addAll(queryNearbyCached(world, casterLoc, r, "mob", e -> e instanceof Mob, config));
             }
             case "livingincone" -> {
                 double r = getDouble(p, "radius", 10.0);
                 double angle = getDouble(p, "angle", 90.0);
                 Vector dir = casterLoc.getDirection().normalize();
-                for (Entity e : world.getNearbyEntities(casterLoc, r, r, r, e -> e instanceof LivingEntity)) {
-                    Vector to = e.getLocation().toVector().subtract(casterLoc.toVector()).normalize();
-                    if (Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dir.dot(to))))) <= angle / 2.0) {
-                        ents.add(e);
+                double cosHalfAngle = Math.cos(Math.toRadians(angle / 2.0));
+                for (Entity e : queryNearbyCached(world, casterLoc, r, "living", e -> e instanceof LivingEntity, config)) {
+                    Vector to = e.getLocation().toVector().subtract(casterLoc.toVector());
+                    if (to.lengthSquared() > 1e-8) {
+                        to.normalize();
+                        if (dir.dot(to) >= cosHalfAngle) ents.add(e);
                     }
                 }
             }
             case "livinginline" -> {
                 double r = getDouble(p, "radius", 12.0);
                 double width = getDouble(p, "width", 1.5);
+                double widthSq = width * width;
                 Vector dir = casterLoc.getDirection().normalize();
                 Location eye = caster != null ? caster.getEyeLocation() : casterLoc;
-                for (Entity e : world.getNearbyEntities(eye, r, r, r, e -> e instanceof LivingEntity)) {
+                for (Entity e : queryNearbyCached(world, eye, r, "living", e -> e instanceof LivingEntity, config)) {
                     Vector rel = e.getLocation().add(0, 0.9, 0).toVector().subtract(eye.toVector());
                     double proj = rel.dot(dir);
                     if (proj >= 0 && proj <= r) {
-                        Vector closest = dir.clone().multiply(proj);
-                        if (rel.distanceSquared(closest) <= width * width) ents.add(e);
+                        double perpSq = rel.lengthSquared() - proj * proj;
+                        if (perpSq <= widthSq) ents.add(e);
                     }
                 }
             }
@@ -159,11 +173,14 @@ public final class TargetResolver {
             case "playersinring", "entitiesinring" -> {
                 double minR = getDouble(p, "min", 3.0);
                 double maxR = getDouble(p, "max", getDouble(p, "radius", 10.0));
+                double minRSq = minR * minR;
+                double maxRSq = maxR * maxR;
                 boolean playersOnly = s.type().equals("playersinring");
-                for (Entity e : world.getNearbyEntities(casterLoc, maxR, maxR, maxR)) {
-                    if (playersOnly && !(e instanceof Player)) continue;
-                    double d = e.getLocation().distance(casterLoc);
-                    if (d >= minR && d <= maxR) ents.add(e);
+                String cacheType = playersOnly ? "player" : "entity";
+                Predicate<Entity> pred = playersOnly ? (e -> e instanceof Player) : null;
+                for (Entity e : queryNearbyCached(world, casterLoc, maxR, cacheType, pred, config)) {
+                    double dSq = e.getLocation().distanceSquared(casterLoc);
+                    if (dSq >= minRSq && dSq <= maxRSq) ents.add(e);
                 }
             }
             case "itemsinradius" -> {
@@ -469,6 +486,34 @@ public final class TargetResolver {
             out.add(c);
         }
         return out;
+    }
+
+    private Collection<Entity> queryNearbyCached(
+            World world,
+            Location origin,
+            double radius,
+            String cacheType,
+            Predicate<Entity> predicate,
+            SkillConfig config
+    ) {
+        int ttl = config != null ? config.cache().targetQueryTtlTicks() : 0;
+        if (tickCache != null && ttl > 0) {
+            List<Entity> cached = tickCache.getCachedSpatial(origin, radius, cacheType, ttl);
+            if (cached != null) {
+                if (metrics != null) metrics.recordTargetCacheHit();
+                return cached;
+            }
+            if (metrics != null) metrics.recordTargetCacheMiss();
+        }
+        Collection<Entity> fetched = predicate != null
+                ? world.getNearbyEntities(origin, radius, radius, radius, predicate)
+                : world.getNearbyEntities(origin, radius, radius, radius);
+        if (tickCache != null && ttl > 0) {
+            List<Entity> copy = fetched instanceof List<Entity> l ? l : new ArrayList<>(fetched);
+            tickCache.putCachedSpatial(origin, radius, cacheType, copy, ttl);
+            return copy;
+        }
+        return fetched;
     }
 
     private static double getDouble(Map<String, String> p, String key, double def) {

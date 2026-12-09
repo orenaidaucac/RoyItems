@@ -182,3 +182,12 @@ messages:
   pet-gui-showcase: "&d✦ ショーケース"
   pet-gui-close: "&c閉じる"
   pet-gui-skin-cycle: "&6✦ スキン切替"
+
+  skill-effects-set: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aスキル視覚エフェクト設定: &e%level%&a"
+  skill-effects-usage: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &c使用法: &e/ri skilleffects [full|reduced|off]"
+  skills-stats-header: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &6Custom Skills パフォーマンス統計:"
+  skills-stats-summary: "&7• 実行数: &e%executions% &7(&f%eps%/s&7) | 品質: &b%tier% &7(TPS: &a%tps%&7, MSPT: &a%mspt%ms&7) | アクティブタスク: &e%tasks%"
+  skills-stats-effects: "&7• 送信パーティクル: &a%particles_sent% &7| 削減 (LOD/上限): &b%particles_saved% &7| 重複音削減: &e%sounds_deduped% &7| 視覚制限: &e%visuals_throttled% &7| ターゲットキャッシュ Hit/Miss: &a%cache_hits%&7/&c%cache_misses%"
+  skills-stats-top-header: "&7• 実行回数トップスキル:"
+  skills-stats-top-entry: "  &8#%rank% &e%skill% &7- &f%count% 回"
+  skills-stats-reset: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aCustom Skills パフォーマンス統計をリセットしました。"

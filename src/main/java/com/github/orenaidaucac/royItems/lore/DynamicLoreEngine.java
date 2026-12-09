@@ -618,40 +618,49 @@ public class DynamicLoreEngine {
 
         List<String> out = new ArrayList<>(template.size());
         for (String line : template) {
-            String base = line
-                    .replace("#level#", Integer.toString(level))
-                    .replace("%level%", Integer.toString(level))
-                    .replace("#name#", displayName)
-                    .replace("%name%", displayName)
-                    .replace("#chance#", chanceStr)
-                    .replace("%chance%", chanceStr)
-                    .replace("#cooldown#", cdStr)
-                    .replace("%cooldown%", cdStr)
-                    .replace("#damage#", "0")
-                    .replace("#health#", "0")
-                    .replace("#max-health#", "0")
-                    .replace("#self-health#", "0")
-                    .replace("#self-max-health#", "0")
-                    .replace("#target-health#", "0")
-                    .replace("#target-max-health#", "0");
-            base = evaluateCalcPlaceholders(base, level, df);
-
-            if (base.contains("#description#") || base.contains("%description%")) {
+            if (line.contains("#description#") || line.contains("%description%")) {
                 if (descLines.isEmpty()) {
+                    String base = replaceSkillPlaceholders(line, level, displayName, chanceStr, cdStr, df);
                     String stripped = base.replace("#description#", "").replace("%description%", "").trim();
                     if (!stripped.isEmpty()) {
                         out.add(base.replace("#description#", "").replace("%description%", ""));
                     }
                 } else {
                     for (String descLine : descLines) {
-                        out.add(base.replace("#description#", descLine).replace("%description%", descLine));
+                        String expanded = line.replace("#description#", descLine).replace("%description%", descLine);
+                        out.add(replaceSkillPlaceholders(expanded, level, displayName, chanceStr, cdStr, df));
                     }
                 }
             } else {
-                out.add(base);
+                out.add(replaceSkillPlaceholders(line, level, displayName, chanceStr, cdStr, df));
             }
         }
         return out;
+    }
+
+    private static String replaceSkillPlaceholders(String text,
+                                                   int level,
+                                                   String displayName,
+                                                   String chanceStr,
+                                                   String cdStr,
+                                                   DecimalFormat df) {
+        String replaced = text
+                .replace("#level#", Integer.toString(level))
+                .replace("%level%", Integer.toString(level))
+                .replace("#name#", displayName)
+                .replace("%name%", displayName)
+                .replace("#chance#", chanceStr)
+                .replace("%chance%", chanceStr)
+                .replace("#cooldown#", cdStr)
+                .replace("%cooldown%", cdStr)
+                .replace("#damage#", "0")
+                .replace("#health#", "0")
+                .replace("#max-health#", "0")
+                .replace("#self-health#", "0")
+                .replace("#self-max-health#", "0")
+                .replace("#target-health#", "0")
+                .replace("#target-max-health#", "0");
+        return evaluateCalcPlaceholders(replaced, level, df);
     }
 
     private static String evaluateCalcPlaceholders(String line, int level, DecimalFormat df) {

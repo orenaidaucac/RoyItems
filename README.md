@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Minecraft-1.21.x%20%7C%201.21.4%2B-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white" alt="Minecraft" />
   <img src="https://img.shields.io/badge/Platforms-Paper%20%7C%20Spigot%20%7C%20Purpur%20%7C%20Folia-orange?style=for-the-badge" alt="Platforms" />
   <img src="https://img.shields.io/badge/Java-21%2B-ea76cb?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/Release-v2026.1.18-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Release-v2026.1.19-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Modrinth-RoyItems-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Modrinth" />
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/servers/34832?style=for-the-badge&logo=chartdotjs&logoColor=white&color=007ec6" alt="bStats Servers" /></a>
   <a href="https://bstats.org/plugin/bukkit/RoyItems/34832"><img src="https://img.shields.io/bstats/players/34832?style=for-the-badge&logo=minecraft&logoColor=white&color=007ec6" alt="bStats Players" /></a>
@@ -267,6 +267,7 @@ Create item-bound RPG skills inside `plugins/RoyItems/custom-skills/` (supports 
 * **Auto-Maintained Reference (`_example-skill.yml`):** Automatically verified and regenerated on startup and `/ri reload` with the full list of supported triggers, mechanics, conditions, targeters, placeholders, and examples.
 * **Rich Syntax & Mechanics:** Combine triggers (`onAttack`, `onDamaged`, `onRightClick`, `onShiftRightClick`, `onConsume`, `onKill`, `onShoot`, `onTimer`, etc.), mechanics (`damage`, `heal`, `potion`, `velocity`, `particle`, `sound`, `projectile`, `lightning`, `skill`, etc.), inline/block conditions, targeters (`@Self`, `@Target`, `@EIR{r=...}`, `@Origin`), and `#level#` math formulas.
 * **Dynamic Lore Integration:** Attach skills under `skills: { <skill_id>: <level> }` in item YAML and display them cleanly using `#skills#` and `skill-format` templates.
+* **Crowd-Ready Performance & Diagnostics:** Adaptive TPS/MSPT quality scaling, precomputed particle geometry, distance LOD, per-viewer budgets, sound deduplication, `/skilleffects` player visual toggle, and `/ri skills stats` admin profiler—with zero gameplay compromises.
 
 ```yaml
 # plugins/RoyItems/custom-skills/starter_skills.yml
@@ -465,4 +466,4 @@ cd RoyItems
 mvn clean package
 ```
 
-The compiled JAR will be output to `target/RoyItems-2026.1.18.jar`.
+The compiled JAR will be output to `target/RoyItems-2026.1.19.jar`.

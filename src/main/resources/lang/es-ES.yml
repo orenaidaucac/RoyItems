@@ -182,3 +182,12 @@ messages:
   pet-gui-showcase: "&d✦ Exhibición"
   pet-gui-close: "&cCerrar"
   pet-gui-skin-cycle: "&6✦ Cambiar Skin"
+
+  skill-effects-set: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aNivel visual de habilidades establecido en: &e%level%&a!"
+  skill-effects-usage: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &cUso: &e/ri skilleffects [full|reduced|off]"
+  skills-stats-header: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &6Estadísticas de rendimiento de Custom Skills:"
+  skills-stats-summary: "&7• Ejecuciones: &e%executions% &7(&f%eps%/s&7) | Calidad: &b%tier% &7(TPS: &a%tps%&7, MSPT: &a%mspt%ms&7) | Tareas activas: &e%tasks%"
+  skills-stats-effects: "&7• Partículas enviadas: &a%particles_sent% &7| Ahorradas (LOD/Límite): &b%particles_saved% &7| Sonidos deduplicados: &e%sounds_deduped% &7| Visuales limitados: &e%visuals_throttled% &7| Caché objetivos Hit/Miss: &a%cache_hits%&7/&c%cache_misses%"
+  skills-stats-top-header: "&7• Habilidades más usadas:"
+  skills-stats-top-entry: "  &8#%rank% &e%skill% &7- &f%count% usos"
+  skills-stats-reset: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aContadores de rendimiento de Custom Skills reiniciados."

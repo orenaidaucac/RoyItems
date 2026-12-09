@@ -386,7 +386,7 @@ public final class MechanicTier1Handler {
                 float vol = (float) executor.evalNumeric(eff, "volume", 1.0, ctx, null);
                 float pitch = (float) executor.evalNumeric(eff, "pitch", 1.0, ctx, null);
                 for (Location l : allTargetLocations(batch)) {
-                    if (l.getWorld() != null) l.getWorld().playSound(l, sound, vol, pitch);
+                    executor.playSoundOptimized(l, sound, vol, pitch);
                 }
             }
             case "stopsound" -> {
@@ -431,11 +431,9 @@ public final class MechanicTier1Handler {
                 if (pt == null) return;
                 double r = executor.evalNumeric(eff, "radius", 3.0, ctx, null);
                 int pts = (int) Math.max(4, Math.min(36, executor.evalNumeric(eff, "points", 16, ctx, null)));
+                double[] unit = SkillGeometryCache.getUnitRing(pts);
                 for (Location c : allTargetLocations(batch)) {
-                    for (int i = 0; i < pts; i++) {
-                        double a = (2 * Math.PI * i) / pts;
-                        executor.spawnParticleOptimized(c.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r), pt, 1, 0, 0, 0, 0, null);
-                    }
+                    executor.spawnParticleShape(c, pt, unit, r, 1.0, r, 0.2, null);
                 }
             }
             case "particlesphere" -> {
@@ -443,14 +441,9 @@ public final class MechanicTier1Handler {
                 if (pt == null) return;
                 double r = executor.evalNumeric(eff, "radius", 3.0, ctx, null);
                 int pts = (int) Math.max(6, Math.min(36, executor.evalNumeric(eff, "points", 20, ctx, null)));
-                double golden = Math.PI * (3 - Math.sqrt(5));
+                double[] unit = SkillGeometryCache.getUnitSphere(pts);
                 for (Location c : allTargetLocations(batch)) {
-                    for (int i = 0; i < pts; i++) {
-                        double y = 1 - (i / (double) (pts - 1)) * 2;
-                        double rad = Math.sqrt(Math.max(0, 1 - y * y));
-                        double th = golden * i;
-                        executor.spawnParticleOptimized(c.clone().add(Math.cos(th) * rad * r, y * r, Math.sin(th) * rad * r), pt, 1, 0, 0, 0, 0, null);
-                    }
+                    executor.spawnParticleShape(c, pt, unit, r, r, r, 0.0, null);
                 }
             }
             case "particlebox" -> {
@@ -509,7 +502,7 @@ public final class MechanicTier1Handler {
             case "fakeexplosion" -> {
                 for (Location l : allTargetLocations(batch)) {
                     executor.spawnParticleOptimized(l, Particle.EXPLOSION_EMITTER, 1, 0, 0, 0, 0, null);
-                    if (l.getWorld() != null) l.getWorld().playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
+                    executor.playSoundOptimized(l, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
                 }
             }
 

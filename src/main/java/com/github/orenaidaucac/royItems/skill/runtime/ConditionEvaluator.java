@@ -33,14 +33,25 @@ public final class ConditionEvaluator {
     private final RoyItems plugin;
     private final SkillVariableStore variableStore;
     private final SkillCooldownManager cooldownManager;
+    private final SkillTickCache tickCache;
     private final Set<String> warnedMissingPlugins = ConcurrentHashMap.newKeySet();
 
     public record EvaluationOutcome(boolean passed, double powerMultiplier, String castSkill, boolean replaceSkill) {}
 
     public ConditionEvaluator(RoyItems plugin, SkillVariableStore variableStore, SkillCooldownManager cooldownManager) {
+        this(plugin, variableStore, cooldownManager, null);
+    }
+
+    public ConditionEvaluator(
+            RoyItems plugin,
+            SkillVariableStore variableStore,
+            SkillCooldownManager cooldownManager,
+            SkillTickCache tickCache
+    ) {
         this.plugin = plugin;
         this.variableStore = variableStore;
         this.cooldownManager = cooldownManager;
+        this.tickCache = tickCache;
     }
 
     public EvaluationOutcome evaluateAll(
@@ -53,8 +64,14 @@ public final class ConditionEvaluator {
         if (conditions == null || conditions.isEmpty()) {
             return new EvaluationOutcome(true, 1.0, null, false);
         }
+        List<ConditionSpec> ordered = conditions;
+        if (conditions.size() > 1 && executor != null && executor.getConfig().cache().reorderPureConditions() && isPureBooleanChain(conditions)) {
+            List<ConditionSpec> sorted = new ArrayList<>(conditions);
+            sorted.sort(Comparator.comparingInt(ConditionEvaluator::estimateCost));
+            ordered = sorted;
+        }
         double power = 1.0;
-        for (ConditionSpec spec : conditions) {
+        for (ConditionSpec spec : ordered) {
             boolean result = evaluateSpec(spec, ctx, explicitTarget, inheritedTargetCount);
             ConditionAction action = spec.action();
             switch (action.type()) {
@@ -116,7 +133,22 @@ public final class ConditionEvaluator {
                 case TARGET -> explicitTarget != null ? explicitTarget : ctx.getPrimaryTarget();
                 case TRIGGER -> ctx.getTriggerEntity();
             };
+            int ttl = tickCache != null && plugin != null && plugin.getSkillManager() != null
+                    ? plugin.getSkillManager().getConfig().cache().conditionTtlTicks()
+                    : 0;
+            boolean cacheable = ttl > 0 && subject != null && isCacheableExpensiveCondition(atom.name());
+            if (cacheable) {
+                UUID casterId = ctx.getCaster() != null ? ctx.getCaster().getUniqueId() : null;
+                Boolean cached = tickCache.getCachedCondition(casterId, subject.getUniqueId(), atom.hashCode(), ttl);
+                if (cached != null) {
+                    return atom.negated() ? !cached : cached;
+                }
+            }
             boolean raw = evaluateAtom(atom, subject, ctx, inheritedTargetCount);
+            if (cacheable) {
+                UUID casterId = ctx.getCaster() != null ? ctx.getCaster().getUniqueId() : null;
+                tickCache.putCachedCondition(casterId, subject.getUniqueId(), atom.hashCode(), raw, ttl);
+            }
             return atom.negated() ? !raw : raw;
         }
         return false;
@@ -510,5 +542,43 @@ public final class ConditionEvaluator {
         if (warnedMissingPlugins.add(key)) {
             plugin.getLogger().warning("[CustomSkills] " + message);
         }
+    }
+
+    private static boolean isPureBooleanChain(List<ConditionSpec> conditions) {
+        for (ConditionSpec spec : conditions) {
+            var type = spec.action().type();
+            if (type != ConditionAction.Type.TRUE && type != ConditionAction.Type.FALSE) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int estimateCost(ConditionSpec spec) {
+        if (spec instanceof ConditionSpec.Composite comp) {
+            int max = 1;
+            for (ConditionSpec child : comp.children()) {
+                max = Math.max(max, estimateCost(child));
+            }
+            return max + 1;
+        }
+        if (spec instanceof ConditionSpec.Atom atom) {
+            return switch (atom.name()) {
+                case "playersinradius", "livinginradius", "mobsinradius", "playerwithin", "playernotwithin",
+                        "region", "notinregion", "inclaim", "nearclaim", "lookingat", "lineofsight" -> 10;
+                case "hascurrency", "score", "globalscore", "playersinworld", "haspotioneffect",
+                        "biome", "altitude" -> 4;
+                default -> 1;
+            };
+        }
+        return 2;
+    }
+
+    private static boolean isCacheableExpensiveCondition(String name) {
+        return switch (name) {
+            case "playersinradius", "livinginradius", "mobsinradius", "playerwithin", "playernotwithin",
+                    "region", "notinregion", "inclaim", "nearclaim", "haspermission", "biome" -> true;
+            default -> false;
+        };
     }
 }

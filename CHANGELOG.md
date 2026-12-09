@@ -1,5 +1,31 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.19] - 2026-12-09
+
+### 🌟 Highlights
+* **High-Player-Count Custom Skills Performance Optimization:** Re-engineered Custom Skills visual, targeting, condition, and task execution paths to keep server TPS and client FPS smooth during large-scale combat—while **100% preserving all gameplay mechanics** (damage, healing, potions, teleports, cooldowns, activation chances, and MythicMobs calls).
+
+### ✨ Added
+* **Adaptive Quality Controller (`custom-skills.adaptive-quality` in `config.yml`):**
+  * Automatically scales cosmetic particle density across `FULL`, `REDUCED`, and `MINIMAL` tiers based on live server TPS and MSPT, with configurable hold timers (`downgrade-hold-seconds`, `upgrade-hold-seconds`) to prevent rapid flickering.
+  * Strictly separates gameplay-essential effects from cosmetic/audio effects so combat balance is never affected under load.
+* **Player Visual Toggle (`/ri skilleffects [full|reduced|off]` & `/skilleffects`):**
+  * Allows players (with `royitems.skilleffects`) to choose `FULL`, `REDUCED`, or `OFF` skill visual density for themselves—persisted across sessions without affecting gameplay or damage.
+* **Admin Skill Diagnostics (`/ri skills stats` & `/ri skills reset`):**
+  * Displays live Custom Skills execution rate, current adaptive quality tier, TPS/MSPT, active tasks, particles sent vs saved (LOD/budget), deduplicated sounds, target cache hit/miss ratio, and Top 5 most executed skills.
+  * Added **heavy-skill load warnings** (`custom-skills.heavy-skill-warnings`) on startup and `/ri reload` to flag overly large `points`, `amount`, `radius`, or `repeat` values.
+* **7-Language Localization:** Added all new skill visual toggle and stats messages across `de-DE`, `en-US`, `es-ES`, `ja-JP`, `ko-KR`, `ru-RU`, and `vi-VN`.
+
+### 🚀 Improved
+* **Precomputed Particle Geometry, Distance LOD & Per-Viewer Budgets:**
+  * Geometric effects (`particlering`, `particlesphere`, `particleorbital`, `particletornado`, `particlelinehelix`, `particlelinering`, `atom`, `smokeswirl`) now use precomputed unit-coordinate tables and single-pass viewer filtering, reducing shape math overhead by ~90% in 60-player benchmarks.
+  * Added per-viewer per-tick particle caps (`viewer-budget-per-tick`), distance-based LOD scaling (`particles.lod`), spatial sound deduplication (`sound-dedup`), and visual-only micro-throttling (`visual-throttle-ms`).
+* **Smart Targeter & Condition Caching:**
+  * Added short-lived per-tick targeter spatial caching (Folia-region-safe), pushed entity predicates directly into nearby entity queries, optimized cone/line/ring math, and automatically ordered pure boolean conditions from cheapest to most expensive.
+  * Added a global active skill task cap (`max-active-tasks-global`) and eliminated stream allocations on hot effect-dispatch paths.
+
+---
+
 ## [2026.1.18] - 2026-12-08
 
 ### 🚀 Fixed

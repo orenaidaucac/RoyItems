@@ -183,3 +183,12 @@ messages:
   pet-gui-showcase: "&d✦ Showcase PET"
   pet-gui-close: "&cClose"
   pet-gui-skin-cycle: "&6✦ Cycle PET Skin"
+
+  skill-effects-set: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aSkill visual effects set to: &e%level%&a!"
+  skill-effects-usage: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &cUsage: &e/ri skilleffects [full|reduced|off]"
+  skills-stats-header: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &6Custom Skills Performance Stats:"
+  skills-stats-summary: "&7• Executions: &e%executions% &7(&f%eps%/s&7) | Quality: &b%tier% &7(TPS: &a%tps%&7, MSPT: &a%mspt%ms&7) | Active Tasks: &e%tasks%"
+  skills-stats-effects: "&7• Particles Sent: &a%particles_sent% &7| Saved (LOD/Budget): &b%particles_saved% &7| Sounds Deduped: &e%sounds_deduped% &7| Visuals Throttled: &e%visuals_throttled% &7| Target Cache Hit/Miss: &a%cache_hits%&7/&c%cache_misses%"
+  skills-stats-top-header: "&7• Top Executed Skills:"
+  skills-stats-top-entry: "  &8#%rank% &e%skill% &7- &f%count% casts"
+  skills-stats-reset: "<gradient:#FFD166:#06D6A0>RoyItems</gradient> <dark_gray>»</dark_gray> &aCustom Skills performance counters have been reset."

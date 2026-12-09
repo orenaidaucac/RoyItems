@@ -273,7 +273,40 @@ public final class SkillManager implements SkillExecutor.SkillRegistryProvider {
                         + ") MythicMobs skill '" + mmSkill + "' is not currently loaded (will re-check at runtime).");
             }
         }
+        if (config != null && config.heavySkillWarnings()) {
+            warnIfHeavyEffect(spec, canonical, rel, id, lineNo);
+        }
         return true;
+    }
+
+    private void warnIfHeavyEffect(EffectLineSpec eff, String canonical, String rel, String id, int lineNo) {
+        Map<String, String> p = eff.params();
+        double pts = parseStaticDouble(p.get("points"));
+        if (pts > 32) {
+            plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                    + ") Heavy particle 'points=" + (int) pts + "' (>32); will be clamped/scaled under load.");
+        }
+        double amt = parseStaticDouble(p.get("amount"));
+        if (SkillExecutor.isCosmeticMechanic(canonical) && amt > 40) {
+            plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                    + ") Heavy particle 'amount=" + (int) amt + "' (>40); consider lowering for client FPS.");
+        }
+        if (eff.targeter() != null) {
+            double rad = parseStaticDouble(eff.targeter().params().get("radius"));
+            if (rad > 20) {
+                plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                        + ") Large targeter 'radius=" + rad + "' (>20) may increase entity scan cost in crowded fights.");
+            }
+        }
+        if (eff.repeat() > 15) {
+            plugin.getLogger().warning("[CustomSkills] (" + rel + " -> " + id + ", effect #" + lineNo
+                    + ") High 'repeat=" + eff.repeat() + "' (>15); spawns sustained repeating tasks.");
+        }
+    }
+
+    private static double parseStaticDouble(String raw) {
+        if (raw == null || raw.isBlank()) return -1;
+        try { return Double.parseDouble(raw.trim()); } catch (NumberFormatException e) { return -1; }
     }
 
     private List<ConditionSpec> parseConditionList(List<String> lines, String rel, String id, String sectionName) {

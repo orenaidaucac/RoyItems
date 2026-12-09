@@ -515,10 +515,20 @@
 #   custom-skills.limits.max-repeat: 20
 #   custom-skills.limits.min-repeat-interval-ticks: 2
 #   custom-skills.limits.max-active-tasks-per-player: 10
+#   custom-skills.limits.max-active-tasks-global: 400
 #   custom-skills.limits.max-projectile-steps: 60
+#   custom-skills.limits.min-trigger-interval-ms: 0
+#   custom-skills.limits.visual-throttle-ms: 150
+#   custom-skills.adaptive-quality.enabled: true
 #   custom-skills.particles.max-per-effect: 60
 #   custom-skills.particles.view-distance: 32.0
 #   custom-skills.particles.quality: HIGH   # HIGH (1.0x), MEDIUM (0.6x), LOW (0.3x)
+#   custom-skills.particles.viewer-budget-per-tick: 240
+#   custom-skills.particles.lod.enabled: true
+#   custom-skills.sound-dedup.enabled: true
+#   custom-skills.cache.target-query-ttl-ticks: 1
+#   custom-skills.cache.condition-ttl-ticks: 1
+#   custom-skills.heavy-skill-warnings: true
 #
 # ==============================================================================
 # 12. COMPLETE COMMENTED EXAMPLES (Copy to a separate .yml & remove leading '# ')
