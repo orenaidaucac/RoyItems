@@ -96,13 +96,9 @@ public enum StatType {
     }
 
     /**
-     * Resolves the official Vanilla Attribute dynamically from Bukkit's Registry or Enum.
+     * Resolves the official Vanilla Attribute dynamically from Bukkit's Registry.
      */
     public Attribute getVanillaAttribute() {
-        try {
-            return Attribute.valueOf(name());
-        } catch (Throwable ignored) {}
-
         if (vanillaAttributeKey == null) return null;
         try {
             if (org.bukkit.Bukkit.getServer() == null) return null;

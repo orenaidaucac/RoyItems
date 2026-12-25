@@ -321,6 +321,7 @@ public class ExtractionManager {
 
             ItemStack currentTarget = player.getInventory().getItem(session.getTargetSlot());
             if (currentTarget == null || currentTarget.getType().isAir()) {
+                logInvalidReason(player, "target slot " + session.getTargetSlot() + " is empty");
                 messageManager.send(player, "extract-item-invalid");
                 closeGui(player);
                 return;
@@ -333,6 +334,7 @@ public class ExtractionManager {
 
             EnchantExtractionConfig extractionConfig = session.getConsumableDef().getRemoveEnchantsConfig();
             if (extractionConfig != null && !extractionConfig.isItemWhitelisted(currentTarget, targetDef)) {
+                logInvalidReason(player, "target material/type is no longer whitelisted (" + currentTarget.getType() + ")");
                 messageManager.send(player, "extract-item-invalid");
                 closeGui(player);
                 return;
@@ -340,6 +342,7 @@ public class ExtractionManager {
 
             // Prevent extracting dummy cosmetic glow
             if (isDummyGlow(targetDef, entry.getEnchantment(), entry.getLevel())) {
+                logInvalidReason(player, "attempted to extract dummy glow enchantment");
                 messageManager.send(player, "extract-item-invalid");
                 closeGui(player);
                 return;
@@ -356,24 +359,23 @@ public class ExtractionManager {
                 }
             }
 
-            // Verify the enchantment is still on the item
-            boolean hasEnch = currentTarget.containsEnchantment(entry.getEnchantment());
-            if (!hasEnch && currentTarget.getItemMeta() instanceof EnchantmentStorageMeta storageMeta) {
-                hasEnch = storageMeta.hasStoredEnchant(entry.getEnchantment());
-            }
-            if (!hasEnch) {
+            // Verify the enchantment is still on the item (match by instance OR NamespacedKey for EcoEnchants/26.x safety)
+            Enchantment matchedEnch = findEnchantmentOnItem(currentTarget, entry.getEnchantment());
+            if (matchedEnch == null) {
+                logInvalidReason(player, "enchantment " + entry.getId() + " not found on target item");
                 messageManager.send(player, "extract-item-invalid");
                 closeGui(player);
                 return;
             }
 
-            // 2. Verify consumable availability (cursor first, then inventory)
+            // 2. Verify consumable availability (cursor first, then full inventory incl. offhand)
             ItemStack cursor = player.getItemOnCursor();
             boolean onCursor = isMatchingConsumable(cursor, session.getConsumableId());
             int invConsumableSlot = -1;
             if (!onCursor) {
                 invConsumableSlot = findConsumableSlot(player, session.getConsumableId());
                 if (invConsumableSlot == -1) {
+                    logInvalidReason(player, "consumable '" + session.getConsumableId() + "' not found on cursor or inventory");
                     messageManager.send(player, "extract-item-invalid");
                     closeGui(player);
                     return;
@@ -381,19 +383,26 @@ public class ExtractionManager {
             }
 
             // 3. Remove or downgrade the selected enchantment on target item
+            org.bukkit.inventory.meta.ItemMeta targetMeta = currentTarget.getItemMeta();
             if (entry.isDowngrade()) {
-                if (currentTarget.getItemMeta() instanceof EnchantmentStorageMeta storageMeta) {
-                    storageMeta.addStoredEnchant(entry.getEnchantment(), entry.getTargetLevel(), true);
+                if (targetMeta instanceof EnchantmentStorageMeta storageMeta) {
+                    storageMeta.addStoredEnchant(matchedEnch, entry.getTargetLevel(), true);
                     currentTarget.setItemMeta(storageMeta);
+                } else if (targetMeta != null) {
+                    targetMeta.addEnchant(matchedEnch, entry.getTargetLevel(), true);
+                    currentTarget.setItemMeta(targetMeta);
                 } else {
-                    currentTarget.addEnchantment(entry.getEnchantment(), entry.getTargetLevel());
+                    currentTarget.addUnsafeEnchantment(matchedEnch, entry.getTargetLevel());
                 }
             } else {
-                if (currentTarget.getItemMeta() instanceof EnchantmentStorageMeta storageMeta) {
-                    storageMeta.removeStoredEnchant(entry.getEnchantment());
+                if (targetMeta instanceof EnchantmentStorageMeta storageMeta) {
+                    storageMeta.removeStoredEnchant(matchedEnch);
                     currentTarget.setItemMeta(storageMeta);
+                } else if (targetMeta != null) {
+                    targetMeta.removeEnchant(matchedEnch);
+                    currentTarget.setItemMeta(targetMeta);
                 } else {
-                    currentTarget.removeEnchantment(entry.getEnchantment());
+                    currentTarget.removeEnchantment(matchedEnch);
                 }
             }
 
@@ -493,11 +502,44 @@ public class ExtractionManager {
         return book;
     }
 
+    public static Enchantment findEnchantmentOnItem(ItemStack item, Enchantment expected) {
+        if (item == null || item.getType().isAir() || expected == null) return null;
+        org.bukkit.NamespacedKey expectedKey = expected.getKey();
+
+        org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            for (Enchantment ench : meta.getEnchants().keySet()) {
+                if (ench != null && (ench.equals(expected) || (expectedKey != null && expectedKey.equals(ench.getKey())))) {
+                    return ench;
+                }
+            }
+            if (meta instanceof EnchantmentStorageMeta storageMeta) {
+                for (Enchantment ench : storageMeta.getStoredEnchants().keySet()) {
+                    if (ench != null && (ench.equals(expected) || (expectedKey != null && expectedKey.equals(ench.getKey())))) {
+                        return ench;
+                    }
+                }
+            }
+        }
+        return item.containsEnchantment(expected) ? expected : null;
+    }
+
+    private void logInvalidReason(Player player, String reason) {
+        if (plugin != null && plugin.getLogger() != null) {
+            plugin.getLogger().warning("[ExtractionManager] Extraction aborted for "
+                    + (player != null ? player.getName() : "unknown") + ": " + reason);
+        }
+    }
+
     private boolean isMatchingConsumable(ItemStack item, String expectedId) {
-        if (item == null || item.getType().isAir() || !pdcManager.isRoyItem(item)) {
+        if (item == null || item.getType().isAir() || expectedId == null || expectedId.isBlank() || !pdcManager.isRoyItem(item)) {
             return false;
         }
-        return pdcManager.getId(item).equalsIgnoreCase(expectedId);
+        if (pdcManager.getType(item) != com.github.orenaidaucac.royItems.item.ItemType.CONSUMABLE) {
+            return false;
+        }
+        String id = pdcManager.getId(item);
+        return id != null && id.equalsIgnoreCase(expectedId);
     }
 
     private int findConsumableSlot(Player player, String expectedId) {
@@ -533,6 +575,18 @@ public class ExtractionManager {
     public void untrackOpenGui(UUID playerId) {
         if (playerId != null) {
             openGuis.remove(playerId);
+            activeSessions.remove(playerId);
+            processingPlayers.remove(playerId);
+        }
+    }
+
+    public void untrackOpenGui(UUID playerId, Gui closingGui) {
+        if (playerId == null) return;
+        if (closingGui == null) {
+            untrackOpenGui(playerId);
+            return;
+        }
+        if (openGuis.remove(playerId, closingGui)) {
             activeSessions.remove(playerId);
             processingPlayers.remove(playerId);
         }

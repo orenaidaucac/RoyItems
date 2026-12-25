@@ -1,5 +1,20 @@
 # ⚔️ RoyItems — Changelog
 
+## [2026.1.20] - 2026-12-25
+
+### 🚀 Fixed
+* **Fixed `CONSUMABLE` Enchantment Extraction (`remove-enchants`) Drag-and-Drop Bug:**
+  * Fixed the issue where dragging a `remove-enchants` consumable onto Vanilla or EcoEnchants gear always failed with *"target equipment changed or is invalid"*.
+  * Safely schedules opening the extraction GUI on the entity thread outside `InventoryClickEvent` (matching `remove-gems` and ensuring full Paper, Spigot, Purpur, Leaf, and Folia stability without cursor/slot desync).
+  * Fixed page-switching closing the previous GUI from clearing the active extraction session, matched enchantments by both instance and `NamespacedKey` for EcoEnchants/registry-reload reliability, updated removal/downgrade to apply cleanly via `ItemMeta`, hardened consumable validation, and added clear diagnostic logging if an extraction is ever aborted.
+
+### ✨ Improved
+* **Minecraft 26.4+ Compatibility & Removal-Safe APIs:**
+  * Eliminated deprecated-for-removal API usages across `RoyItems`: migrated attribute lookups strictly to `Registry.ATTRIBUTE`, replaced `Sound.getKey()` with `Registry.SOUNDS.getKey(...)`, replaced `EntityEffect.HURT` with `LivingEntity.playHurtAnimation(0.0f)`, and migrated anvil repair cost handling to `AnvilView`.
+  * Verified zero usage of deprecated/removed Paper 26.4 APIs (`Conversable`, `ProjectileCollideEvent`, `IllegalPacketEvent`, or direct `bukkit.yml`/`spigot.yml` file access).
+
+---
+
 ## [2026.1.19] - 2026-12-09
 
 ### 🌟 Highlights

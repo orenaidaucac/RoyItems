@@ -318,7 +318,9 @@ public class ItemProtectionListener implements Listener {
         // Case A: Slot 1 is empty -> only renaming could be occurring
         if (second == null || second.getType().isAir()) {
             event.setResult(null);
-            inv.setRepairCost(0);
+            if (event.getView() instanceof org.bukkit.inventory.view.AnvilView anvilView) {
+                anvilView.setRepairCost(0);
+            }
             return;
         }
 
@@ -344,8 +346,8 @@ public class ItemProtectionListener implements Listener {
             result.setItemMeta(resultMeta);
 
             // Refund the 1 extra level Vanilla added for renaming so player is not overcharged:
-            if (inv.getRepairCost() > 1) {
-                inv.setRepairCost(inv.getRepairCost() - 1);
+            if (event.getView() instanceof org.bukkit.inventory.view.AnvilView anvilView && anvilView.getRepairCost() > 1) {
+                anvilView.setRepairCost(anvilView.getRepairCost() - 1);
             }
             event.setResult(result);
         }

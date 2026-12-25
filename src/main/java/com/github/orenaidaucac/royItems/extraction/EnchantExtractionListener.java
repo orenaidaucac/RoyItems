@@ -101,8 +101,24 @@ public class EnchantExtractionListener implements Listener {
         }
 
         // 9. All checks passed: this is an authoritative Enchantment Extraction request
+        int targetSlot = event.getSlot();
+        if (targetSlot < 0 || targetSlot >= player.getInventory().getSize()) {
+            return;
+        }
+        ItemStack targetSnapshot = target.clone();
+        ItemStack consumableSnapshot = cursor.clone();
         event.setCancelled(true);
-        if (!extractionManager.openExtractionGui(player, target, event.getSlot(), cursor)) {
+
+        // Schedule GUI opening safely outside InventoryClickEvent to prevent cursor/slot desync
+        // (same pattern as GemRemovalListener; safe on Paper, Spigot, Purpur, Leaf, and Folia)
+        var plugin = extractionManager.getPlugin();
+        if (plugin != null && plugin.getPlatformScheduler() != null) {
+            plugin.getPlatformScheduler().runEntity(player, () -> {
+                if (player.isOnline()) {
+                    extractionManager.openExtractionGui(player, targetSnapshot, targetSlot, consumableSnapshot);
+                }
+            });
+        } else if (!extractionManager.openExtractionGui(player, targetSnapshot, targetSlot, consumableSnapshot)) {
             player.updateInventory();
         }
     }

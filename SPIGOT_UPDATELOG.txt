@@ -1,3 +1,19 @@
+RoyItems v2026.1.20 — Update Log
+
+Fixed:
+- Fixed CONSUMABLE enchantment removal (remove-enchants) always failing with "target equipment changed or is invalid" when dragged onto items with Vanilla or EcoEnchants enchantments
+- Extraction GUI now opens safely outside InventoryClickEvent (eliminating cursor/slot desync on Paper, Spigot, Purpur, Leaf, and Folia)
+- Fixed multi-page GUI navigation prematurely clearing the active extraction session
+- Added NamespacedKey-safe enchantment matching & ItemMeta removal/downgrade for reliable Vanilla and EcoEnchants support, plus diagnostic abort logs for admins
+
+Improved:
+- Updated Minecraft 26.4+ compatibility by removing deprecated-for-removal API calls (Registry.ATTRIBUTE, Registry.SOUNDS, LivingEntity.playHurtAnimation, and AnvilView)
+- Confirmed full compatibility with Paper, Purpur, Folia, Leaf, and Spigot 1.21.4+ through 26.4+
+
+Enjoying RoyItems? If this update helped your server, please consider leaving a 5-star review on SpigotMC!
+
+---
+
 RoyItems v2026.1.19 — Update Log
 
 Added:

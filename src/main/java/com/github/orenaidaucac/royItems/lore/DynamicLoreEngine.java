@@ -958,9 +958,6 @@ public class DynamicLoreEngine {
             normalized = normalized.substring("vanilla_".length());
         }
         try {
-            return Attribute.valueOf(normalized.toUpperCase());
-        } catch (Throwable ignored) {}
-        try {
             if (org.bukkit.Bukkit.getServer() == null) return null;
             NamespacedKey nKey = normalized.contains(":") ? NamespacedKey.fromString(normalized) : NamespacedKey.minecraft(normalized);
             Attribute attr = Registry.ATTRIBUTE.get(nKey);

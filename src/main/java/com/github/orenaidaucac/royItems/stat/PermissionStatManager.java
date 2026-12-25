@@ -400,18 +400,6 @@ public class PermissionStatManager {
             }
         } catch (Throwable ignored) {}
 
-        // 2. Try Attribute enum valueOf
-        try {
-            String enumName = normalized.toUpperCase().replace('.', '_');
-            return Attribute.valueOf(enumName);
-        } catch (Throwable ignored) {}
-
-        try {
-            if (!normalized.startsWith("generic_") && !normalized.startsWith("player_")) {
-                return Attribute.valueOf("GENERIC_" + normalized.toUpperCase().replace('.', '_'));
-            }
-        } catch (Throwable ignored) {}
-
         return null;
     }
 }

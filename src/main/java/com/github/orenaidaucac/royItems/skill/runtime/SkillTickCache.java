@@ -128,7 +128,7 @@ public final class SkillTickCache {
                 Math.floorDiv(loc.getBlockX(), grid),
                 Math.floorDiv(loc.getBlockY(), grid),
                 Math.floorDiv(loc.getBlockZ(), grid),
-                sound.getKey().toString()
+                resolveSoundKey(sound)
         );
         long bucket = currentTickBucket();
         SoundWindow win = soundWindows.computeIfAbsent(key, k -> new SoundWindow());
@@ -196,5 +196,13 @@ public final class SkillTickCache {
         spatialCache.entrySet().removeIf(e -> (bucket - e.getValue().tickBucket()) > 20L);
         conditionCache.entrySet().removeIf(e -> (bucket - e.getValue().tickBucket()) > 20L);
         soundWindows.entrySet().removeIf(e -> (bucket - e.getValue().startBucket) > 100L);
+    }
+
+    private static String resolveSoundKey(Sound sound) {
+        try {
+            org.bukkit.NamespacedKey key = org.bukkit.Registry.SOUNDS.getKey(sound);
+            if (key != null) return key.toString();
+        } catch (Throwable ignored) {}
+        return String.valueOf(sound);
     }
 }

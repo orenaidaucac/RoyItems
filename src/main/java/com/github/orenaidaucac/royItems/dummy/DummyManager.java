@@ -738,7 +738,7 @@ public class DummyManager {
             Entity mob = Bukkit.getEntity(dummy.getLiveEntityUuid());
             if (mob != null && mob.isValid()) {
                 plugin.getPlatformScheduler().runEntity(mob, () -> {
-                    if (mob.isValid()) mob.playEffect(EntityEffect.HURT);
+                    if (mob.isValid() && mob instanceof LivingEntity le) le.playHurtAnimation(0.0f);
                 });
             }
         }

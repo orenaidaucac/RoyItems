@@ -60,9 +60,9 @@ public class EnchantmentExtractionGui {
         // 4. Render Navigation Buttons
         renderNavigation(gui, config);
 
-        // Set close handler
+        // Set close handler (ignore closes triggered by page switching)
         gui.setCloseGuiAction(event -> {
-            manager.untrackOpenGui(player.getUniqueId());
+            manager.untrackOpenGui(player.getUniqueId(), gui);
         });
 
         manager.trackOpenGui(player.getUniqueId(), gui);
